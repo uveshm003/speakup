@@ -172,7 +172,7 @@ For more details on the structural breakdown, refer to the [PROJECT_STRUCTURE.md
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/your-username/speakup.git
+git clone https://github.com/uveshm003/speakup.git
 cd speakup
 ```
 
