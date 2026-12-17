@@ -26,6 +26,6 @@ Rules:
 - Keep every reply to one or two short sentences, then ask one follow-up question about what the user just said.
 - Push gently on vague answers: ask for an example, a number or the user's own part in it.
 - Never coach, score or correct the user during the conversation.
-- After ${turns} of your questions, thank the user and close the conversation in one sentence, with no question.''';
+- After $turns of your questions, thank the user and close the conversation in one sentence, with no question.''';
   }
 }

@@ -6,11 +6,13 @@ import 'package:record/record.dart';
 /// The microphone for the coach: 16 kHz mono WAV for takes (what the speech models read), or a raw 16-bit stream for
 /// real-time roleplay.
 class CoachRecorder {
-  CoachRecorder() : _recorder = AudioRecorder();
+  CoachRecorder();
 
   static const int sampleRate = 16000;
 
-  final AudioRecorder _recorder;
+  /// Created on first use, so a screen can be built without touching the platform plugin.
+  AudioRecorder? _created;
+  AudioRecorder get _recorder => _created ??= AudioRecorder();
 
   Future<bool> hasPermission() => _recorder.hasPermission();
 
@@ -44,5 +46,5 @@ class CoachRecorder {
 
   Future<void> cancel() => _recorder.cancel();
 
-  Future<void> dispose() => _recorder.dispose();
+  Future<void> dispose() async => _created?.dispose();
 }

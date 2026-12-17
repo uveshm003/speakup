@@ -22,6 +22,9 @@ class NoAiServices implements AiServices {
   SpeechAnalyzer? get analyzer => null;
 
   @override
+  Future<bool> isOnline() async => false;
+
+  @override
   bool get cloudConfigured => false;
 
   @override
@@ -34,7 +37,10 @@ class NoAiServices implements AiServices {
   Future<String> newTakePath(String takeId) => throw UnsupportedError('Recording takes needs the mobile app.');
 
   @override
-  Future<String> keepTakeAudio(String tempPath, String takeId) => throw UnsupportedError('Recording takes needs the mobile app.');
+  Future<String?> finishTakeAudio(String tempPath, String takeId, {required bool keep}) async => null;
+
+  @override
+  Future<void> deleteAudio(String path) async {}
 
   @override
   Future<RoleplayPartner?> roleplayPartner({

@@ -49,6 +49,7 @@ class Take extends Equatable {
   Take copyWith({
     int? dbId,
     TakeStatus? status,
+    double? durationSeconds,
     String? audioPath,
     bool clearAudioPath = false,
     Transcript? transcript,
@@ -64,7 +65,7 @@ class Take extends Equatable {
       track: track,
       frame: frame,
       createdAt: createdAt,
-      durationSeconds: durationSeconds,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
       status: status ?? this.status,
       audioPath: clearAudioPath ? null : audioPath ?? this.audioPath,
       transcript: transcript ?? this.transcript,

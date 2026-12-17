@@ -12,6 +12,23 @@ import 'package:speakup/config/theme/bloc/theme_state.dart';
 import 'package:speakup/config/theme/theme_brightness_observer.dart';
 import 'package:speakup/core/constants/app_constants.dart';
 import 'package:speakup/core/constants/app_strings.dart';
+import 'package:speakup/core/ai/ai_services.dart';
+import 'package:speakup/features/coach/data/datasources/scenario_asset_source.dart';
+import 'package:speakup/features/coach/data/repositories/coach_profile_repository_impl.dart';
+import 'package:speakup/features/coach/data/repositories/coach_records_repository_impl.dart';
+import 'package:speakup/features/coach/data/repositories/iap_entitlement_repository.dart';
+import 'package:speakup/features/coach/data/repositories/memory_take_repository.dart';
+import 'package:speakup/features/coach/data/repositories/scenario_repository_impl.dart';
+import 'package:speakup/features/coach/data/repositories/take_repository_impl.dart';
+import 'package:speakup/features/coach/data/repositories/usage_repository_impl.dart';
+import 'package:speakup/features/coach/domain/repositories/coach_profile_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/coach_records_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/entitlement_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/scenario_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/take_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/usage_repository.dart';
+import 'package:speakup/features/coach/presentation/bloc/coach_bloc.dart';
+import 'package:speakup/features/coach/presentation/bloc/coach_event.dart';
 import 'package:speakup/core/data/stub_repositories.dart';
 import 'package:speakup/core/utils/objectbox_store.dart';
 import 'package:speakup/features/card_draw/data/repositories/card_repository_impl.dart';
@@ -65,6 +82,16 @@ class SpeakUpApp extends StatelessWidget {
             ),
           ),
           BlocProvider<NavigationBloc>(create: (_) => NavigationBloc()),
+          BlocProvider<CoachBloc>(
+            create: (BuildContext context) => CoachBloc(
+              ai: AiServices.shared,
+              profiles: context.read<CoachProfileRepository>(),
+              takes: context.read<TakeRepository>(),
+              records: context.read<CoachRecordsRepository>(),
+              usage: context.read<UsageRepository>(),
+              entitlements: context.read<EntitlementRepository>(),
+            )..add(const CoachStarted()),
+          ),
           BlocProvider<ChallengesBloc>(
             create: (BuildContext context) =>
                 ChallengesBloc(challengeRepository: context.read<ChallengeRepository>(), cardRepository: context.read<CardRepository>()),
@@ -126,6 +153,8 @@ class _RepositoryProviders extends StatelessWidget {
           RepositoryProvider<CategoryRepository>(create: (_) => CategoryRepositoryImpl(store)),
           RepositoryProvider<ChallengeRepository>(create: (_) => ChallengeRepositoryImpl(Hive.box<String>(AppConstants.hiveChallengesBoxName))),
           RepositoryProvider<DbManagementService>.value(value: dbService),
+          RepositoryProvider<TakeRepository>(create: (_) => TakeRepositoryImpl(store)),
+          ..._coachRepositories(),
         ],
         child: child,
       );
@@ -145,8 +174,22 @@ class _RepositoryProviders extends StatelessWidget {
         RepositoryProvider<CardRepository>(create: (_) => const StubCardRepository()),
         RepositoryProvider<CategoryRepository>(create: (_) => const StubCategoryRepository()),
         RepositoryProvider<ChallengeRepository>(create: (_) => ChallengeRepositoryImpl(Hive.box<String>(AppConstants.hiveChallengesBoxName))),
+        RepositoryProvider<TakeRepository>(create: (_) => MemoryTakeRepository()),
+        ..._coachRepositories(),
       ],
       child: child,
     );
+  }
+
+  /// The coach's Hive-backed repositories, the same on every platform.
+  static List<RepositoryProvider<dynamic>> _coachRepositories() {
+    final Box<String> box = Hive.box<String>(AppConstants.hiveCoachBoxName);
+    return <RepositoryProvider<dynamic>>[
+      RepositoryProvider<ScenarioRepository>(create: (_) => ScenarioRepositoryImpl(ScenarioAssetSource(), box)),
+      RepositoryProvider<CoachProfileRepository>(create: (_) => CoachProfileRepositoryImpl(box)),
+      RepositoryProvider<CoachRecordsRepository>(create: (_) => CoachRecordsRepositoryImpl(box)),
+      RepositoryProvider<UsageRepository>(create: (_) => UsageRepositoryImpl(box)),
+      RepositoryProvider<EntitlementRepository>(create: (_) => IapEntitlementRepository(box)),
+    ];
   }
 }

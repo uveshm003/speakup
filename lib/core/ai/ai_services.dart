@@ -26,6 +26,9 @@ abstract class AiServices {
   /// Null on the web.
   SpeechAnalyzer? get analyzer;
 
+  /// Whether any network is connected. Cloud calls still fail over to the phone when it is not reachable.
+  Future<bool> isOnline();
+
   /// Whether the build has a Firebase project and it started.
   bool get cloudConfigured;
 
@@ -38,8 +41,11 @@ abstract class AiServices {
   /// Where takes are recorded before analysis.
   Future<String> newTakePath(String takeId);
 
-  /// Where kept recordings go.
-  Future<String> keepTakeAudio(String tempPath, String takeId);
+  /// After analysis: moves the recording to permanent storage when [keep], else deletes it. Returns the kept path.
+  Future<String?> finishTakeAudio(String tempPath, String takeId, {required bool keep});
+
+  /// Deletes a kept recording.
+  Future<void> deleteAudio(String path);
 
   Future<RoleplayPartner?> roleplayPartner({
     required RoleplayRoute route,

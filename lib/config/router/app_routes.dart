@@ -19,4 +19,13 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String challenges = '/challenges';
   static const String challengeDetail = '/challenges/detail';
+  static const String coach = '/coach';
+  static const String coachSetup = '/coach/setup';
+  static const String coachScenarios = '/coach/scenarios';
+  static const String coachRecord = '/coach/record';
+  static const String coachTake = '/coach/take';
+  static const String coachProgress = '/coach/progress';
+  static const String coachRoleplay = '/coach/roleplay';
+  static const String coachSettings = '/coach/settings';
+  static const String coachPro = '/coach/pro';
 }

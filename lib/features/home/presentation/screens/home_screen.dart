@@ -17,6 +17,7 @@ import 'package:speakup/features/home/domain/built_in_categories.dart';
 import 'package:speakup/features/home/presentation/bloc/home_bloc.dart';
 import 'package:speakup/features/home/presentation/bloc/home_event.dart';
 import 'package:speakup/features/home/presentation/bloc/home_state.dart';
+import 'package:speakup/features/coach/presentation/widgets/coach_home_card.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Home Screen
@@ -198,6 +199,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
 
                     const SizedBox(height: AppSpacing.xl),
+
+                    // ── Speaking coach ───────────────────────────────────────
+                    const CoachHomeCard(),
 
                     // ── Discovery strip ───────────────────────────────────────
                     const _DiscoveryStrip(),

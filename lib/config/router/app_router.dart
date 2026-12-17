@@ -42,6 +42,7 @@ import 'package:speakup/features/settings/presentation/screens/settings_screen.d
 import 'package:speakup/features/splash/presentation/screens/splash_screen.dart';
 import 'package:speakup/features/challenges/presentation/screens/challenges_screen.dart';
 import 'package:speakup/features/challenges/presentation/screens/challenge_detail_screen.dart';
+import 'package:speakup/features/coach/presentation/coach_routes.dart';
 
 import 'app_routes.dart';
 import 'router_refresh.dart';
@@ -342,6 +343,13 @@ final GoRouter appRouter = GoRouter(
         }
         return _slideForwardPage(state, ChallengeDetailScreen(args: extra));
       },
+    ),
+    // ── Speaking coach (push over bottom nav) ────────────────────────────
+    GoRoute(
+      path: AppRoutes.coach,
+      parentNavigatorKey: rootNavigatorKey,
+      pageBuilder: (BuildContext context, GoRouterState state) => _slideForwardPage(state, CoachRoutes.hub()),
+      routes: CoachRoutes.routes(parent: rootNavigatorKey, page: _slideForwardPage),
     ),
   ],
 );

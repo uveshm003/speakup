@@ -13,6 +13,9 @@ class SpeakUpThemeTokens extends ThemeExtension<SpeakUpThemeTokens> {
     required this.pageBackground,
     required this.border,
     required this.borderStrong,
+    required this.scoreGood,
+    required this.scoreFair,
+    required this.scoreWeak,
   });
 
   final Color difficultyBeginner;
@@ -23,6 +26,11 @@ class SpeakUpThemeTokens extends ThemeExtension<SpeakUpThemeTokens> {
   final Color border;
   final Color borderStrong;
 
+  /// Coach results: in range, close, and needs work.
+  final Color scoreGood;
+  final Color scoreFair;
+  final Color scoreWeak;
+
   static const SpeakUpThemeTokens light = SpeakUpThemeTokens(
     difficultyBeginner: AppColorsNew.beginner,
     difficultyIntermediate: AppColorsNew.intermediate,
@@ -31,6 +39,9 @@ class SpeakUpThemeTokens extends ThemeExtension<SpeakUpThemeTokens> {
     pageBackground: AppColorsNew.background,
     border: AppColorsNew.border,
     borderStrong: AppColorsNew.borderStrong,
+    scoreGood: AppColorsNew.success,
+    scoreFair: AppColorsNew.warning,
+    scoreWeak: AppColorsNew.error,
   );
 
   static const SpeakUpThemeTokens dark = SpeakUpThemeTokens(
@@ -41,6 +52,9 @@ class SpeakUpThemeTokens extends ThemeExtension<SpeakUpThemeTokens> {
     pageBackground: AppColorsDark.background,
     border: AppColorsDark.border,
     borderStrong: AppColorsDark.borderStrong,
+    scoreGood: AppColorsDark.success,
+    scoreFair: AppColorsDark.warning,
+    scoreWeak: AppColorsDark.error,
   );
 
   @override
@@ -52,6 +66,9 @@ class SpeakUpThemeTokens extends ThemeExtension<SpeakUpThemeTokens> {
     Color? pageBackground,
     Color? border,
     Color? borderStrong,
+    Color? scoreGood,
+    Color? scoreFair,
+    Color? scoreWeak,
   }) {
     return SpeakUpThemeTokens(
       difficultyBeginner: difficultyBeginner ?? this.difficultyBeginner,
@@ -61,6 +78,9 @@ class SpeakUpThemeTokens extends ThemeExtension<SpeakUpThemeTokens> {
       pageBackground: pageBackground ?? this.pageBackground,
       border: border ?? this.border,
       borderStrong: borderStrong ?? this.borderStrong,
+      scoreGood: scoreGood ?? this.scoreGood,
+      scoreFair: scoreFair ?? this.scoreFair,
+      scoreWeak: scoreWeak ?? this.scoreWeak,
     );
   }
 
@@ -77,6 +97,9 @@ class SpeakUpThemeTokens extends ThemeExtension<SpeakUpThemeTokens> {
       pageBackground: Color.lerp(pageBackground, other.pageBackground, t)!,
       border: Color.lerp(border, other.border, t)!,
       borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
+      scoreGood: Color.lerp(scoreGood, other.scoreGood, t)!,
+      scoreFair: Color.lerp(scoreFair, other.scoreFair, t)!,
+      scoreWeak: Color.lerp(scoreWeak, other.scoreWeak, t)!,
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'ai_router.dart';
@@ -58,6 +59,16 @@ class IoAiServices implements AiServices {
   SpeechAnalyzer get analyzer => _analyzer;
 
   @override
+  Future<bool> isOnline() async {
+    try {
+      final List<ConnectivityResult> net = await Connectivity().checkConnectivity();
+      return net.any((ConnectivityResult r) => r != ConnectivityResult.none);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   bool get cloudConfigured => _cloud != null;
 
   @override
@@ -93,11 +104,28 @@ class IoAiServices implements AiServices {
   }
 
   @override
-  Future<String> keepTakeAudio(String tempPath, String takeId) async {
+  Future<String?> finishTakeAudio(String tempPath, String takeId, {required bool keep}) async {
+    final File temp = File(tempPath);
+    if (!temp.existsSync()) return null;
+    if (!keep) {
+      await temp.delete();
+      return null;
+    }
     await _recordings.create(recursive: true);
     final String target = '${_recordings.path}/$takeId.wav';
-    await File(tempPath).rename(target).catchError((Object _) async => File(tempPath).copy(target));
+    try {
+      await temp.rename(target);
+    } on FileSystemException {
+      await temp.copy(target);
+      await temp.delete();
+    }
     return target;
+  }
+
+  @override
+  Future<void> deleteAudio(String path) async {
+    final File f = File(path);
+    if (f.existsSync()) await f.delete();
   }
 
   @override
