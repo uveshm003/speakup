@@ -46,6 +46,7 @@ dependencies:
   flutter_tts: ^4.2.5
   flutter_pcm_sound: ^3.3.3
   crypto: ^3.0.8
+  firebase_remote_config: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -88,6 +89,7 @@ flutter:
   assets:
     - assets/data/cards.json
     - assets/coach/packs/
+    - assets/coach/models/
     - assets/images/
 
   fonts:

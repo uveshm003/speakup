@@ -1,5 +1,9 @@
 export 'ai_router.dart';
+export 'ai_services.dart';
 export 'device_ai_support.dart';
+export 'models/model_catalog.dart';
+export 'models/model_manager.dart';
 export 'speech_analyzer.dart';
 export 'speech_types.dart';
 export 'text_generator.dart';
+export 'voice/roleplay_partner.dart';

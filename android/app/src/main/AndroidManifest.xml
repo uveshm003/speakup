@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Model downloads (on request) and, with consent, cloud feedback. The core app works offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="SpeakUp"
         android:name="${applicationName}"
@@ -41,6 +43,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- The roleplay partner speaks with the phone's text-to-speech engine. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
     </queries>
 </manifest>
