@@ -1,0 +1,9 @@
+{
+  "id": "synthetic-03-gd-opinion",
+  "synthetic": true,
+  "track": "student",
+  "notes": "Written, not recorded. Replace with real takes; see docs/handscored-test-set.md.",
+  "transcript": "I feel work from home is, like, good for some teams but maybe not for freshers. || Uh, freshers learn a lot by sitting next to seniors. | What to say, in my last project I sort of struggled for a week on something that a senior fixed in ten minutes. So yeah, I would say hybrid is probably the better option.",
+  "targetSeconds": 60,
+  "hand": { "fillers": 4, "hedges": 5, "longPauses": 1, "repeats": 0, "restarts": 0, "wpm": [115, 160] }
+}

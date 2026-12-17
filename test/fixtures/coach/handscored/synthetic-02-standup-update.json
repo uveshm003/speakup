@@ -1,0 +1,9 @@
+{
+  "id": "synthetic-02-standup-update",
+  "synthetic": true,
+  "track": "professional",
+  "notes": "Written, not recorded. Replace with real takes; see docs/handscored-test-set.md.",
+  "transcript": "Yesterday we finished the payment retry change and it is in testing. The the risk is that the bank sandbox is down, so we, we might slip by a day. | Today I will pair with Anita on the logs. I need one decision from you: can we ship on Thursday without the refund screen?",
+  "targetSeconds": 45,
+  "hand": { "fillers": 0, "hedges": 0, "longPauses": 0, "repeats": 1, "restarts": 1, "wpm": [115, 160] }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "synthetic-01-placement-intro",
+  "synthetic": true,
+  "track": "student",
+  "notes": "Written, not recorded. Replace with real takes; see docs/handscored-test-set.md.",
+  "transcript": "Good morning. So basically I am a final year computer science student from Pune. | Um, I have, I have done two internships, uh, one in web development and one in, you know, data analysis. || In my second internship I actually built a dashboard that the sales team used every day. I think I am a good fit because I like learning new things quickly.",
+  "targetSeconds": 60,
+  "hand": { "fillers": 5, "hedges": 1, "longPauses": 1, "repeats": 0, "restarts": 1, "wpm": [115, 160] }
+}
