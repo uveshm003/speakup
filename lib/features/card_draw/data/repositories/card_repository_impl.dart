@@ -23,7 +23,7 @@ class CardRepositoryImpl implements CardRepository {
     try {
       final List<TopicCardEntity> list = _box.getAll();
       return Right<Failure, List<TopicCard>>(list.map(topicCardFromEntity).toList());
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<TopicCard>>(CacheFailure(e.toString()));
     }
   }
@@ -41,7 +41,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, TopicCard>(CacheFailure(e.toString()));
     }
   }
@@ -56,7 +56,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<TopicCard>>(CacheFailure(e.toString()));
     }
   }
@@ -71,7 +71,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<TopicCard>>(CacheFailure(e.toString()));
     }
   }
@@ -86,7 +86,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<TopicCard>>(CacheFailure(e.toString()));
     }
   }
@@ -106,7 +106,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, TopicCard>(CacheFailure(e.toString()));
     }
   }
@@ -126,7 +126,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         cq.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<TopicCard>>(CacheFailure(e.toString()));
     }
   }
@@ -172,7 +172,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, TopicCard>(CacheFailure(e.toString()));
     }
   }
@@ -197,7 +197,7 @@ class CardRepositoryImpl implements CardRepository {
       }
       _box.put(entity);
       return Right<Failure, TopicCard>(topicCardFromEntity(entity));
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, TopicCard>(CacheFailure(e.toString()));
     }
   }
@@ -219,7 +219,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
     }
   }
@@ -240,7 +240,7 @@ class CardRepositoryImpl implements CardRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, TopicCard>(CacheFailure(e.toString()));
     }
   }

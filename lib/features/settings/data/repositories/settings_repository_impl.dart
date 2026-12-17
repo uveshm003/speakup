@@ -31,7 +31,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
   Future<Either<Failure, UserSettings>> getSettings() async {
     try {
       return Right<Failure, UserSettings>(_readOrCreateHive().toDomain());
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, UserSettings>(CacheFailure(e.toString()));
     }
   }
@@ -41,7 +41,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     try {
       _box.put(AppConstants.hiveUserSettingsKey, userSettingsHiveFromDomain(settings));
       return const Right<Failure, void>(null);
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
     }
   }
@@ -58,7 +58,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         final UserSettings updated = current.copyWith(currentStreak: streak, lastSessionDate: last);
         return saveSettings(updated);
       });
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
     }
   }

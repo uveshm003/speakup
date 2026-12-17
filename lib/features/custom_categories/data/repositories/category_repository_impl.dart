@@ -21,7 +21,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       final List<CustomCategoryEntity> list = _catBox.getAll();
       list.sort((CustomCategoryEntity a, CustomCategoryEntity b) => b.createdAt.compareTo(a.createdAt));
       return Right<Failure, List<CustomCategory>>(list.map(customCategoryFromEntity).toList());
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<CustomCategory>>(CacheFailure(e.toString()));
     }
   }
@@ -32,7 +32,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       final CustomCategoryEntity e = customCategoryToEntity(category);
       _catBox.put(e);
       return Right<Failure, CustomCategory>(customCategoryFromEntity(e));
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, CustomCategory>(CacheFailure(e.toString()));
     }
   }
@@ -53,7 +53,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, CustomCategory>(CacheFailure(e.toString()));
     }
   }
@@ -75,7 +75,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
     }
   }

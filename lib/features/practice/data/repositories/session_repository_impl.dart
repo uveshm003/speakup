@@ -22,7 +22,7 @@ class SessionRepositoryImpl implements SessionRepository {
       final PracticeSessionEntity e = practiceSessionToEntity(session);
       _box.put(e);
       return const Right<Failure, void>(null);
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
     }
   }
@@ -33,7 +33,7 @@ class SessionRepositoryImpl implements SessionRepository {
       final List<PracticeSessionEntity> list = _box.getAll();
       list.sort((PracticeSessionEntity a, PracticeSessionEntity b) => b.completedAt.compareTo(a.completedAt));
       return Right<Failure, List<PracticeSession>>(list.map(practiceSessionFromEntity).toList());
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<PracticeSession>>(CacheFailure(e.toString()));
     }
   }
@@ -47,7 +47,7 @@ class SessionRepositoryImpl implements SessionRepository {
         return !t.isBefore(start) && !t.isAfter(end);
       }).toList()..sort((PracticeSessionEntity a, PracticeSessionEntity b) => b.completedAt.compareTo(a.completedAt));
       return Right<Failure, List<PracticeSession>>(filtered.map(practiceSessionFromEntity).toList());
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, List<PracticeSession>>(CacheFailure(e.toString()));
     }
   }
@@ -57,7 +57,7 @@ class SessionRepositoryImpl implements SessionRepository {
     try {
       _box.removeAll();
       return const Right<Failure, void>(null);
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
     }
   }
@@ -88,7 +88,7 @@ class SessionRepositoryImpl implements SessionRepository {
       } finally {
         q.close();
       }
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
     }
   }

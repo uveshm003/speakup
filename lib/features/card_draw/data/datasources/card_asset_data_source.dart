@@ -59,7 +59,7 @@ class CardAssetDataSource {
 
         await _settingsRepository.saveSettings(settings.copyWith(cardsSeeded: true, cardsSeedVersion: _targetSeedVersion));
         return const Right<Failure, void>(null);
-      } catch (e, _) {
+      } catch (e) {
         return Left<Failure, void>(FormatFailure(e.toString()));
       }
     });

@@ -52,7 +52,7 @@ class DbManagementService {
         );
       }
       return Right<Failure, String>(file.path);
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, String>(CacheFailure('Export failed: $e'));
     }
   }
@@ -125,7 +125,7 @@ class DbManagementService {
       }
 
       return const Right<Failure, void>(null);
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure('Restore failed: $e'));
     }
   }
@@ -236,7 +236,7 @@ class DbManagementService {
       await _settingsBox.put(AppConstants.hiveUserSettingsKey, fresh);
 
       return const Right<Failure, void>(null);
-    } catch (e, _) {
+    } catch (e) {
       return Left<Failure, void>(CacheFailure('Delete failed: $e'));
     }
   }
