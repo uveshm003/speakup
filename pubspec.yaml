@@ -17,8 +17,8 @@ dependencies:
   flutter_bloc: ^9.1.1
   bloc: ^9.1.0
   go_router: ^16.2.1
-  objectbox: ^5.3.0
-  objectbox_flutter_libs: ^5.3.0
+  objectbox: ^6.0.0-rc.1
+  objectbox_flutter_libs: ^6.0.0-rc.1
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   equatable: ^2.0.7
@@ -28,22 +28,22 @@ dependencies:
   shared_preferences: ^2.5.3
   path_provider: ^2.1.5
   fpdart: ^1.1.1
-  package_info_plus: ^8.1.2
+  package_info_plus: ^10.2.2
   record: ^6.2.0
   just_audio: ^0.10.5
-  share_plus: ^12.0.2
-  file_picker: ^11.0.2
+  share_plus: ^13.3.1
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   build_runner: ^2.5.4
-  freezed: ^3.2.3
+  freezed: ^4.0.3
   json_serializable: ^6.9.5
-  objectbox_generator: ^5.3.0
+  objectbox_generator: ^6.0.0-rc.1
   # Replaces hive_generator: classic hive_generator conflicts with objectbox_generator (source_gen).
-  hive_generator_io: ^3.2.2
+  hive_generator_io: ^3.5.0
   mocktail: ^1.0.4
   bloc_test: ^10.0.0
   flutter_launcher_icons: ^0.14.4

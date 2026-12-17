@@ -61,13 +61,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _onRestore() async {
-    final FilePickerResult? result = await FilePicker.pickFiles(
+    final PlatformFile? file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json'],
       dialogTitle: 'Choose SpeakUp backup',
     );
-    if (result == null || result.files.isEmpty) return;
-    final String? path = result.files.first.path;
+    if (file == null) return;
+    final String? path = file.path;
     if (path == null || !mounted) return;
     context.read<SettingsBloc>().add(DatabaseRestoreRequested(path));
   }
