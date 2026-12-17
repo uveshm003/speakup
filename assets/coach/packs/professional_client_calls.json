@@ -1,0 +1,74 @@
+{
+  "id": "professional_client_calls",
+  "track": "professional",
+  "title": "Client calls",
+  "summary": "Calls with overseas clients: open well, explain delays, and push back on scope.",
+  "isCore": true,
+  "scenarios": [
+    {
+      "id": "pc_open_call",
+      "title": "Open a call with a new client",
+      "brief": "Your first call with a client team in the UK. Your lead is travelling, so you are running it.",
+      "task": "Open the call: introductions, the purpose, the agenda and the time.",
+      "talkingPoints": ["Thank them and introduce yourself and the team", "The purpose of the call", "The agenda in three points", "The time you will take and what you need from them"],
+      "frame": "update",
+      "targetSeconds": 60,
+      "minWpm": 110,
+      "maxWpm": 145,
+      "persona": "client",
+      "openingLine": "Hi, sorry we're a couple of minutes late. Over to you."
+    },
+    {
+      "id": "pc_explain_delay",
+      "title": "Explain a delay to a client",
+      "brief": "The client expected the integration this week. A dependency on their own system is late, and part of the delay is yours.",
+      "task": "Own your part, explain the delay without blaming, and give a new plan.",
+      "talkingPoints": ["The new date, said first", "What caused the delay, honestly", "What you have done to recover", "What you need from them"],
+      "frame": "update",
+      "targetSeconds": 75,
+      "minWpm": 110,
+      "maxWpm": 145,
+      "persona": "client",
+      "openingLine": "We were expecting the integration this week. What's happening?"
+    },
+    {
+      "id": "pc_clarify_requirement",
+      "title": "Clarify a vague requirement",
+      "brief": "The client's request says \"make the report faster\". Nobody knows if they mean load time or how often it refreshes.",
+      "task": "Ask clarifying questions without sounding like you did not read the request.",
+      "talkingPoints": ["Restate what you understood", "The two ways it can be read", "Questions that pin it down", "What you will send after the call"],
+      "frame": "problemSolution",
+      "targetSeconds": 60,
+      "minWpm": 110,
+      "maxWpm": 145,
+      "persona": "client",
+      "openingLine": "Any questions on the report request?"
+    },
+    {
+      "id": "pc_scope_creep",
+      "title": "Push back on extra scope",
+      "brief": "Mid-sprint, the client asks for two \"small\" extra screens with no change to the date.",
+      "task": "Say no to the free extra work politely and offer real options.",
+      "talkingPoints": ["Show you understand why they want it", "What it would cost in time", "Two options: move the date or drop something", "Ask them to choose"],
+      "frame": "problemSolution",
+      "targetSeconds": 75,
+      "minWpm": 110,
+      "maxWpm": 145,
+      "persona": "client",
+      "openingLine": "These two screens are small, right? Can we add them to this sprint?"
+    },
+    {
+      "id": "pc_demo_walkthrough",
+      "title": "Walk a client through a demo",
+      "brief": "Sprint demo with the client's product owner. They care about the business result, not the code.",
+      "task": "Show what was built in terms of what it does for their users.",
+      "talkingPoints": ["What the sprint aimed for", "What their users can do now", "One number or example that shows the value", "What comes next sprint"],
+      "frame": "problemSolution",
+      "targetSeconds": 90,
+      "minWpm": 110,
+      "maxWpm": 145,
+      "persona": "client",
+      "openingLine": "Great, let's see what you've got this sprint."
+    }
+  ]
+}

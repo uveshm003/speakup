@@ -15,6 +15,7 @@ import 'package:objectbox/objectbox.dart' as obx;
 import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
 import 'features/card_draw/data/models/topic_card_entity.dart';
+import 'features/coach/data/models/coach_take_entity.dart';
 import 'features/practice/data/models/practice_session_entity.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
@@ -215,6 +216,126 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(5, 5905704963508645774),
+    name: 'CoachTakeEntity',
+    lastPropertyId: const obx_int.IdUid(18, 2716319076117156209),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 313531084850300778),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 4955929393344477858),
+        name: 'takeId',
+        type: 9,
+        flags: 2080,
+        indexId: const obx_int.IdUid(8, 2194317745355902038),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 3725365722689939864),
+        name: 'scenarioId',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(9, 5289228363518194340),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 2976003470224608488),
+        name: 'scenarioTitle',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 5857025959837332972),
+        name: 'track',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 5134500550202555177),
+        name: 'frame',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 3373254575993838915),
+        name: 'createdAt',
+        type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 785423436108536354),
+        name: 'durationSeconds',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 332986801595480941),
+        name: 'status',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 4194514874723113243),
+        name: 'audioPath',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 2067841143567905366),
+        name: 'transcriptJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(12, 4243181858467727810),
+        name: 'speechJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(13, 6768671844283902982),
+        name: 'metricsJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(14, 4673675936166683706),
+        name: 'reportJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(15, 8654410229067096485),
+        name: 'wordsPerMinute',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(16, 754959541857290256),
+        name: 'fillerCount',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(17, 4881848167759260591),
+        name: 'metricsVersion',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(18, 2716319076117156209),
+        name: 'engine',
+        type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -256,8 +377,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(4, 5722966125934581911),
-    lastIndexId: const obx_int.IdUid(7, 350953893598916744),
+    lastEntityId: const obx_int.IdUid(5, 5905704963508645774),
+    lastIndexId: const obx_int.IdUid(9, 5289228363518194340),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [4032303328837315379],
@@ -505,6 +626,145 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    CoachTakeEntity: obx_int.EntityDefinition<CoachTakeEntity>(
+      model: _entities[3],
+      toOneRelations: (CoachTakeEntity object) => [],
+      toManyRelations: (CoachTakeEntity object) => {},
+      getId: (CoachTakeEntity object) => object.id,
+      setId: (CoachTakeEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (CoachTakeEntity object, fb.Builder fbb) {
+        final takeIdOffset = fbb.writeString(object.takeId);
+        final scenarioIdOffset = fbb.writeString(object.scenarioId);
+        final scenarioTitleOffset = fbb.writeString(object.scenarioTitle);
+        final trackOffset = fbb.writeString(object.track);
+        final frameOffset = fbb.writeString(object.frame);
+        final statusOffset = fbb.writeString(object.status);
+        final audioPathOffset = object.audioPath == null
+            ? null
+            : fbb.writeString(object.audioPath!);
+        final transcriptJsonOffset = object.transcriptJson == null
+            ? null
+            : fbb.writeString(object.transcriptJson!);
+        final speechJsonOffset = object.speechJson == null
+            ? null
+            : fbb.writeString(object.speechJson!);
+        final metricsJsonOffset = object.metricsJson == null
+            ? null
+            : fbb.writeString(object.metricsJson!);
+        final reportJsonOffset = object.reportJson == null
+            ? null
+            : fbb.writeString(object.reportJson!);
+        final engineOffset = fbb.writeString(object.engine);
+        fbb.startTable(19);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, takeIdOffset);
+        fbb.addOffset(2, scenarioIdOffset);
+        fbb.addOffset(3, scenarioTitleOffset);
+        fbb.addOffset(4, trackOffset);
+        fbb.addOffset(5, frameOffset);
+        fbb.addInt64(6, object.createdAt.millisecondsSinceEpoch);
+        fbb.addFloat64(7, object.durationSeconds);
+        fbb.addOffset(8, statusOffset);
+        fbb.addOffset(9, audioPathOffset);
+        fbb.addOffset(10, transcriptJsonOffset);
+        fbb.addOffset(11, speechJsonOffset);
+        fbb.addOffset(12, metricsJsonOffset);
+        fbb.addOffset(13, reportJsonOffset);
+        fbb.addFloat64(14, object.wordsPerMinute);
+        fbb.addInt64(15, object.fillerCount);
+        fbb.addInt64(16, object.metricsVersion);
+        fbb.addOffset(17, engineOffset);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final takeIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final scenarioIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final scenarioTitleParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 10, '');
+        final trackParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final frameParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 14, '');
+        final createdAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 16, 0),
+        );
+        final durationSecondsParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          18,
+          0,
+        );
+        final statusParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 20, '');
+        final audioPathParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 22);
+        final transcriptJsonParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGetNullable(buffer, rootOffset, 24);
+        final speechJsonParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 26);
+        final metricsJsonParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 28);
+        final reportJsonParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGetNullable(buffer, rootOffset, 30);
+        final wordsPerMinuteParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          32,
+          0,
+        );
+        final fillerCountParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          34,
+          0,
+        );
+        final metricsVersionParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          36,
+          0,
+        );
+        final engineParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 38, '');
+        final object = CoachTakeEntity(
+          id: idParam,
+          takeId: takeIdParam,
+          scenarioId: scenarioIdParam,
+          scenarioTitle: scenarioTitleParam,
+          track: trackParam,
+          frame: frameParam,
+          createdAt: createdAtParam,
+          durationSeconds: durationSecondsParam,
+          status: statusParam,
+          audioPath: audioPathParam,
+          transcriptJson: transcriptJsonParam,
+          speechJson: speechJsonParam,
+          metricsJson: metricsJsonParam,
+          reportJson: reportJsonParam,
+          wordsPerMinute: wordsPerMinuteParam,
+          fillerCount: fillerCountParam,
+          metricsVersion: metricsVersionParam,
+          engine: engineParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -650,4 +910,97 @@ class TopicCardEntity_ {
       obx.QueryRelationToOne<TopicCardEntity, CustomCategoryEntity>(
         _entities[2].properties[10],
       );
+}
+
+/// [CoachTakeEntity] entity fields to define ObjectBox queries.
+class CoachTakeEntity_ {
+  /// See [CoachTakeEntity.id].
+  static final id = obx.QueryIntegerProperty<CoachTakeEntity>(
+    _entities[3].properties[0],
+  );
+
+  /// See [CoachTakeEntity.takeId].
+  static final takeId = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[1],
+  );
+
+  /// See [CoachTakeEntity.scenarioId].
+  static final scenarioId = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[2],
+  );
+
+  /// See [CoachTakeEntity.scenarioTitle].
+  static final scenarioTitle = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[3],
+  );
+
+  /// See [CoachTakeEntity.track].
+  static final track = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[4],
+  );
+
+  /// See [CoachTakeEntity.frame].
+  static final frame = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[5],
+  );
+
+  /// See [CoachTakeEntity.createdAt].
+  static final createdAt = obx.QueryDateProperty<CoachTakeEntity>(
+    _entities[3].properties[6],
+  );
+
+  /// See [CoachTakeEntity.durationSeconds].
+  static final durationSeconds = obx.QueryDoubleProperty<CoachTakeEntity>(
+    _entities[3].properties[7],
+  );
+
+  /// See [CoachTakeEntity.status].
+  static final status = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[8],
+  );
+
+  /// See [CoachTakeEntity.audioPath].
+  static final audioPath = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[9],
+  );
+
+  /// See [CoachTakeEntity.transcriptJson].
+  static final transcriptJson = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[10],
+  );
+
+  /// See [CoachTakeEntity.speechJson].
+  static final speechJson = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[11],
+  );
+
+  /// See [CoachTakeEntity.metricsJson].
+  static final metricsJson = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[12],
+  );
+
+  /// See [CoachTakeEntity.reportJson].
+  static final reportJson = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[13],
+  );
+
+  /// See [CoachTakeEntity.wordsPerMinute].
+  static final wordsPerMinute = obx.QueryDoubleProperty<CoachTakeEntity>(
+    _entities[3].properties[14],
+  );
+
+  /// See [CoachTakeEntity.fillerCount].
+  static final fillerCount = obx.QueryIntegerProperty<CoachTakeEntity>(
+    _entities[3].properties[15],
+  );
+
+  /// See [CoachTakeEntity.metricsVersion].
+  static final metricsVersion = obx.QueryIntegerProperty<CoachTakeEntity>(
+    _entities[3].properties[16],
+  );
+
+  /// See [CoachTakeEntity.engine].
+  static final engine = obx.QueryStringProperty<CoachTakeEntity>(
+    _entities[3].properties[17],
+  );
 }

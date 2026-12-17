@@ -72,6 +72,7 @@ flutter:
 
   assets:
     - assets/data/cards.json
+    - assets/coach/packs/
     - assets/images/
 
   fonts:

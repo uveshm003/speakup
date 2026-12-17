@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "packs": [
+    "student_placements.json",
+    "student_group_discussion.json",
+    "student_hr_round.json",
+    "student_classroom.json",
+    "professional_meetings.json",
+    "professional_client_calls.json",
+    "professional_career.json",
+    "professional_presenting.json"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "professional_career",
+  "track": "professional",
+  "title": "Career conversations",
+  "summary": "Appraisals, raises, feedback and asking to move.",
+  "isCore": false,
+  "scenarios": [
+    {
+      "id": "pcc_appraisal_self_review",
+      "title": "Present your year in an appraisal",
+      "brief": "Annual appraisal with your manager and a skip-level manager. Ratings are not final yet.",
+      "task": "Make the case for your year with results, not activity.",
+      "talkingPoints": ["Your two biggest results, with numbers", "One thing you did beyond your role", "One area you want to grow in", "What you want next year"],
+      "frame": "star",
+      "targetSeconds": 120,
+      "minWpm": 115,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "Let's start with your view. How did the year go?"
+    },
+    {
+      "id": "pcc_ask_raise",
+      "title": "Ask for a raise",
+      "brief": "You took on the work of a colleague who left eight months ago. Your pay did not change.",
+      "task": "Ask for a raise with evidence and a clear number.",
+      "talkingPoints": ["What changed in your role", "The impact, with examples", "The number you are asking for and why", "Ask what it would take"],
+      "frame": "prep",
+      "targetSeconds": 75,
+      "minWpm": 115,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "You said you wanted to discuss compensation?"
+    },
+    {
+      "id": "pcc_take_criticism",
+      "title": "Respond to critical feedback",
+      "brief": "Your manager says your updates are too long and leadership stops reading them.",
+      "task": "Take the feedback without defending yourself, and agree a next step.",
+      "talkingPoints": ["Thank them and restate the feedback", "Ask one question to understand it", "What you will change", "When you will check back"],
+      "frame": "update",
+      "targetSeconds": 60,
+      "minWpm": 115,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "I want to give you some feedback on your status updates. They're too long, and people stop reading."
+    },
+    {
+      "id": "pcc_ask_feedback",
+      "title": "Ask a senior for feedback",
+      "brief": "You presented to leadership yesterday. You want honest feedback from a senior who was in the room.",
+      "task": "Ask for specific, useful feedback in a way that makes it easy to give.",
+      "talkingPoints": ["Thank them for their time", "What you were trying to achieve", "Two specific questions", "How you will use the answer"],
+      "frame": "update",
+      "targetSeconds": 45,
+      "minWpm": 115,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "Sure, I've got a few minutes. What's up?"
+    },
+    {
+      "id": "pcc_internal_move",
+      "title": "Ask to move teams",
+      "brief": "You want to move from support to the product team. Your manager has been good to you.",
+      "task": "Ask for the move without sounding unhappy, and plan the handover.",
+      "talkingPoints": ["What you value in the current team", "Why the move, in terms of growth", "How you would hand over your work", "Ask for their support"],
+      "frame": "pastPresentFuture",
+      "targetSeconds": 75,
+      "minWpm": 115,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "You said you wanted to talk about your career?"
+    }
+  ]
+}

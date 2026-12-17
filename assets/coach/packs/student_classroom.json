@@ -1,0 +1,74 @@
+{
+  "id": "student_classroom",
+  "track": "student",
+  "title": "Viva and classroom",
+  "summary": "Defend your work in a viva, explain clearly, and ask for what you need.",
+  "isCore": false,
+  "scenarios": [
+    {
+      "id": "scl_viva_defence",
+      "title": "Defend a design choice in your viva",
+      "brief": "The external examiner asks why you chose your database and architecture for the final-year project.",
+      "task": "Explain the choice, the options you rejected, and the trade-off you accepted.",
+      "talkingPoints": ["Your choice in one line", "The other options you considered", "Why yours fit the project", "The weakness you accepted"],
+      "frame": "prep",
+      "targetSeconds": 90,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "interviewer",
+      "openingLine": "Why did you choose this architecture? Wouldn't something simpler have worked?"
+    },
+    {
+      "id": "scl_explain_junior",
+      "title": "Explain a concept to a junior",
+      "brief": "A second-year student asks you to explain recursion before their exam tomorrow.",
+      "task": "Explain the idea simply with an everyday example, then a short technical one.",
+      "talkingPoints": ["The idea in one plain sentence", "An everyday example", "A small technical example", "The mistake people usually make"],
+      "frame": "prep",
+      "targetSeconds": 90,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "interviewer",
+      "openingLine": "I just don't get it. Can you explain it like I'm new to it?"
+    },
+    {
+      "id": "scl_seminar_open",
+      "title": "Open your seminar",
+      "brief": "Sixty classmates and two professors. You have five minutes on a technical topic and must hook them in the first minute.",
+      "task": "Open the seminar: hook, the question you will answer, and the plan.",
+      "talkingPoints": ["A surprising fact or a question", "Why this topic matters to them", "What you will cover, in three parts"],
+      "frame": "problemSolution",
+      "targetSeconds": 60,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "moderator",
+      "openingLine": "Whenever you're ready, you can begin."
+    },
+    {
+      "id": "scl_extension_request",
+      "title": "Ask a professor for an extension",
+      "brief": "Your lab record is due Monday. You were ill for three days and have a medical certificate.",
+      "task": "Ask for a short extension, give the reason, and propose a new date.",
+      "talkingPoints": ["Greet and state why you came", "The reason, briefly, with proof", "What is done and what is left", "A specific new date"],
+      "frame": "update",
+      "targetSeconds": 45,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "Yes, come in. What is it?"
+    },
+    {
+      "id": "scl_internship_learning",
+      "title": "What did your internship teach you?",
+      "brief": "A faculty panel reviews your summer internship report.",
+      "task": "Share two concrete things you learnt, with examples from the work.",
+      "talkingPoints": ["Where you interned and what the team did", "A technical lesson, with an example", "A lesson about working at a company", "How you will use it"],
+      "frame": "star",
+      "targetSeconds": 90,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "interviewer",
+      "openingLine": "Tell us what you actually learnt in your internship."
+    }
+  ]
+}

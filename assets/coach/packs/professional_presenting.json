@@ -1,0 +1,74 @@
+{
+  "id": "professional_presenting",
+  "track": "professional",
+  "title": "Presenting",
+  "summary": "Results, pitches, explaining to non-experts and handling tough questions.",
+  "isCore": false,
+  "scenarios": [
+    {
+      "id": "pp_quarterly_results",
+      "title": "Present the quarter's results",
+      "brief": "Monthly business review. Leadership has fifteen slides to get through and gives you two minutes.",
+      "task": "Give the headline, what drove it, and what you are doing next.",
+      "talkingPoints": ["The headline number against the target", "The main reason", "What did not work", "The plan for next quarter"],
+      "frame": "update",
+      "targetSeconds": 120,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "Go ahead, you've got two minutes."
+    },
+    {
+      "id": "pp_pitch_idea",
+      "title": "Pitch an idea to leadership",
+      "brief": "You want three engineers for a month to build an internal tool that saves the support team time.",
+      "task": "Pitch the idea: the problem, the fix, the cost and the payback.",
+      "talkingPoints": ["The problem, with a number", "Your idea in one line", "What it costs", "What it saves and how soon"],
+      "frame": "problemSolution",
+      "targetSeconds": 90,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "You asked for some time on the agenda. What's the idea?"
+    },
+    {
+      "id": "pp_explain_non_technical",
+      "title": "Explain a technical topic to non-engineers",
+      "brief": "The sales team keeps promising \"real-time\" sync. You need to explain what the system really does.",
+      "task": "Explain it without jargon, with an analogy, and say what they can safely promise.",
+      "talkingPoints": ["What it does, in one plain sentence", "An everyday analogy", "Where the limit is", "What they can promise customers"],
+      "frame": "problemSolution",
+      "targetSeconds": 90,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "client",
+      "openingLine": "So is it real-time or not? Customers keep asking."
+    },
+    {
+      "id": "pp_tough_question",
+      "title": "Answer a tough question in Q and A",
+      "brief": "After your presentation, a senior asks why your project is over budget, in front of everyone.",
+      "task": "Answer calmly and directly, admit what went wrong, and show control.",
+      "talkingPoints": ["Answer the question directly first", "The reason, without excuses", "What you have changed", "Offer details after the meeting"],
+      "frame": "update",
+      "targetSeconds": 60,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "Before we close: why is this project twenty percent over budget?"
+    },
+    {
+      "id": "pp_close_with_ask",
+      "title": "Close a presentation with a clear ask",
+      "brief": "You have presented a proposal. People are nodding, but nobody has agreed to anything yet.",
+      "task": "Close the presentation: sum up and ask for one specific action.",
+      "talkingPoints": ["The one thing to remember", "What you are asking for", "Who needs to do what, by when", "Thank them"],
+      "frame": "prep",
+      "targetSeconds": 45,
+      "minWpm": 110,
+      "maxWpm": 150,
+      "persona": "manager",
+      "openingLine": "Thanks. Anything else before we wrap up?"
+    }
+  ]
+}

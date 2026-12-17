@@ -1,0 +1,74 @@
+{
+  "id": "student_group_discussion",
+  "track": "student",
+  "title": "Group discussions",
+  "summary": "Open strong, add a point with an example, and sum up a GD.",
+  "isCore": true,
+  "scenarios": [
+    {
+      "id": "sgd_open_upi",
+      "title": "Open the GD: is UPI making us overspend?",
+      "brief": "Eight students, one moderator, fifteen minutes. You decide to speak first.",
+      "task": "Open the discussion: frame the topic and give your stand with one reason.",
+      "talkingPoints": ["Define the topic in one line", "Your stand, said clearly", "One reason with an everyday example", "Invite the group in"],
+      "frame": "prep",
+      "targetSeconds": 60,
+      "minWpm": 130,
+      "maxWpm": 170,
+      "persona": "moderator",
+      "openingLine": "Your topic is: Is UPI making us overspend? Who would like to begin?"
+    },
+    {
+      "id": "sgd_ai_in_exams",
+      "title": "AI tools in exams: ban or allow?",
+      "brief": "The GD is ten minutes in. Two people are talking over each other and you finally get a gap.",
+      "task": "Add a new point, not a repeat, and support it with an example.",
+      "talkingPoints": ["Briefly link to what was said", "Your new point", "An example from college life", "What it means for the decision"],
+      "frame": "prep",
+      "targetSeconds": 45,
+      "minWpm": 130,
+      "maxWpm": 170,
+      "persona": "moderator",
+      "openingLine": "We've heard a few views on AI tools in exams. Anyone with a different angle?"
+    },
+    {
+      "id": "sgd_startup_vs_mnc",
+      "title": "First job: startup or MNC?",
+      "brief": "A friendly GD in a placement training session. The moderator is scoring clarity and balance.",
+      "task": "Give a balanced view and end with a clear recommendation.",
+      "talkingPoints": ["One strong point for startups", "One strong point for large companies", "Who each suits", "Your recommendation"],
+      "frame": "prep",
+      "targetSeconds": 75,
+      "minWpm": 130,
+      "maxWpm": 170,
+      "persona": "moderator",
+      "openingLine": "Topic: For your first job, startup or MNC? Go ahead."
+    },
+    {
+      "id": "sgd_coding_in_school",
+      "title": "Should coding start from class 6?",
+      "brief": "A college GD round. Someone has just made a strong point against your view.",
+      "task": "Respond to the opposing point politely, then defend your view.",
+      "talkingPoints": ["Acknowledge their point in one line", "Where you disagree", "Evidence or an example", "Bring it back to the topic"],
+      "frame": "prep",
+      "targetSeconds": 60,
+      "minWpm": 130,
+      "maxWpm": 170,
+      "persona": "moderator",
+      "openingLine": "A point was made that class 6 is too early for coding. Would anyone like to respond?"
+    },
+    {
+      "id": "sgd_summarise",
+      "title": "Sum up the GD",
+      "brief": "The moderator asks for one person to summarise. You raise your hand.",
+      "task": "Summarise both sides fairly and state where the group landed.",
+      "talkingPoints": ["The topic in one line", "The main points for", "The main points against", "Where most of the group agreed"],
+      "frame": "update",
+      "targetSeconds": 60,
+      "minWpm": 130,
+      "maxWpm": 170,
+      "persona": "moderator",
+      "openingLine": "Time's nearly up. Can someone summarise the discussion?"
+    }
+  ]
+}

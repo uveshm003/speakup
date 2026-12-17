@@ -169,10 +169,113 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "5:5905704963508645774",
+      "lastPropertyId": "18:2716319076117156209",
+      "name": "CoachTakeEntity",
+      "properties": [
+        {
+          "id": "1:313531084850300778",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4955929393344477858",
+          "name": "takeId",
+          "indexId": "8:2194317745355902038",
+          "type": 9,
+          "flags": 2080
+        },
+        {
+          "id": "3:3725365722689939864",
+          "name": "scenarioId",
+          "indexId": "9:5289228363518194340",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:2976003470224608488",
+          "name": "scenarioTitle",
+          "type": 9
+        },
+        {
+          "id": "5:5857025959837332972",
+          "name": "track",
+          "type": 9
+        },
+        {
+          "id": "6:5134500550202555177",
+          "name": "frame",
+          "type": 9
+        },
+        {
+          "id": "7:3373254575993838915",
+          "name": "createdAt",
+          "type": 10
+        },
+        {
+          "id": "8:785423436108536354",
+          "name": "durationSeconds",
+          "type": 8
+        },
+        {
+          "id": "9:332986801595480941",
+          "name": "status",
+          "type": 9
+        },
+        {
+          "id": "10:4194514874723113243",
+          "name": "audioPath",
+          "type": 9
+        },
+        {
+          "id": "11:2067841143567905366",
+          "name": "transcriptJson",
+          "type": 9
+        },
+        {
+          "id": "12:4243181858467727810",
+          "name": "speechJson",
+          "type": 9
+        },
+        {
+          "id": "13:6768671844283902982",
+          "name": "metricsJson",
+          "type": 9
+        },
+        {
+          "id": "14:4673675936166683706",
+          "name": "reportJson",
+          "type": 9
+        },
+        {
+          "id": "15:8654410229067096485",
+          "name": "wordsPerMinute",
+          "type": 8
+        },
+        {
+          "id": "16:754959541857290256",
+          "name": "fillerCount",
+          "type": 6
+        },
+        {
+          "id": "17:4881848167759260591",
+          "name": "metricsVersion",
+          "type": 6
+        },
+        {
+          "id": "18:2716319076117156209",
+          "name": "engine",
+          "type": 9
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "4:5722966125934581911",
-  "lastIndexId": "7:350953893598916744",
+  "lastEntityId": "5:5905704963508645774",
+  "lastIndexId": "9:5289228363518194340",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

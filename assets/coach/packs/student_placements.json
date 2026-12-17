@@ -1,0 +1,74 @@
+{
+  "id": "student_placements",
+  "track": "student",
+  "title": "Campus placements",
+  "summary": "The questions almost every placement interview starts with.",
+  "isCore": true,
+  "scenarios": [
+    {
+      "id": "sp_tell_me_about_yourself",
+      "title": "Tell me about yourself",
+      "brief": "Your first technical interview on campus. The interviewer has your resume open but has not read it yet.",
+      "task": "Introduce yourself in a way that makes them want to ask about your best project.",
+      "talkingPoints": ["Your degree and college, in one line", "One thing you built or did that you are proud of", "What you want to do next and why this role fits"],
+      "frame": "pastPresentFuture",
+      "targetSeconds": 90,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "Let's start simple. Tell me about yourself."
+    },
+    {
+      "id": "sp_final_year_project",
+      "title": "Walk me through your project",
+      "brief": "The interviewer picked the final-year project from your resume and wants to see if you really built it.",
+      "task": "Explain the project, your own part in it, and one hard problem you solved.",
+      "talkingPoints": ["The problem the project solves, for whom", "What you personally built", "One hard problem and how you got past it", "What you would do differently"],
+      "frame": "star",
+      "targetSeconds": 120,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "I see your final-year project here. Walk me through it."
+    },
+    {
+      "id": "sp_why_hire_you",
+      "title": "Why should we hire you?",
+      "brief": "End of the technical round. Fifty students applied for six seats and the interviewer is deciding.",
+      "task": "Give one clear reason they should pick you, backed by proof.",
+      "talkingPoints": ["Your strongest reason, said first", "Proof from a project, internship or result", "How it helps this team in the first months"],
+      "frame": "prep",
+      "targetSeconds": 60,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "Why should we pick you over the other candidates?"
+    },
+    {
+      "id": "sp_team_disagreement",
+      "title": "A time your team disagreed",
+      "brief": "A behavioural question in a product company's interview. They want to see how you handle people, not code.",
+      "task": "Tell the story of a real disagreement in a team and what you did about it.",
+      "talkingPoints": ["What the disagreement was about", "What you did, not what the team did", "How it ended", "What you learnt about working with people"],
+      "frame": "star",
+      "targetSeconds": 90,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "Tell me about a time your team didn't agree on something."
+    },
+    {
+      "id": "sp_five_years",
+      "title": "Where do you see yourself in five years?",
+      "brief": "The interviewer wants to know if you will stay and grow, or leave after the bond ends.",
+      "task": "Describe a believable path that fits this company.",
+      "talkingPoints": ["The skills you want to have by then", "The kind of work you want to own", "How this role starts that path"],
+      "frame": "pastPresentFuture",
+      "targetSeconds": 60,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "Where do you see yourself five years from now?"
+    }
+  ]
+}

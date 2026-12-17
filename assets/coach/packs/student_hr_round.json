@@ -1,0 +1,74 @@
+{
+  "id": "student_hr_round",
+  "track": "student",
+  "title": "HR round",
+  "summary": "The awkward questions: weaknesses, gaps, bonds, salary and relocation.",
+  "isCore": false,
+  "scenarios": [
+    {
+      "id": "shr_weakness",
+      "title": "What is your biggest weakness?",
+      "brief": "The HR interviewer has heard \"I am a perfectionist\" twenty times today.",
+      "task": "Name a real weakness and show what you are doing about it.",
+      "talkingPoints": ["A real weakness, not a disguised strength", "A moment it caused a problem", "What you are doing to fix it", "The progress so far"],
+      "frame": "star",
+      "targetSeconds": 60,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "What would you say is your biggest weakness?"
+    },
+    {
+      "id": "shr_backlog",
+      "title": "Explain a backlog or a low semester",
+      "brief": "The HR interviewer points at one semester where your marks dropped and you had a backlog.",
+      "task": "Explain it honestly without excuses, and show it is behind you.",
+      "talkingPoints": ["What happened, briefly and honestly", "What you did to clear it", "What changed after", "Proof from later semesters"],
+      "frame": "update",
+      "targetSeconds": 60,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "I see a backlog in your fifth semester. What happened there?"
+    },
+    {
+      "id": "shr_relocation_bond",
+      "title": "Relocation and the service bond",
+      "brief": "The company has a two-year bond and may post you to any city.",
+      "task": "Answer honestly, raise any real constraint politely, and show commitment.",
+      "talkingPoints": ["Your answer on relocation", "Your view of the bond", "Any real constraint, said politely", "Why you still want this job"],
+      "frame": "prep",
+      "targetSeconds": 45,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "This role comes with a two-year bond, and you could be posted to any of our offices. How do you feel about that?"
+    },
+    {
+      "id": "shr_salary_fresher",
+      "title": "What salary do you expect?",
+      "brief": "An off-campus interview at a startup. The HR asks for your expectation before making an offer.",
+      "task": "Give a reasoned range without underselling or sounding demanding.",
+      "talkingPoints": ["Show you did your research", "Your range and the reason for it", "What matters to you besides money", "Stay open to their structure"],
+      "frame": "prep",
+      "targetSeconds": 45,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "Before we go further, what are your salary expectations?"
+    },
+    {
+      "id": "shr_why_this_company",
+      "title": "Why this company?",
+      "brief": "The HR interviewer wants to know whether you would accept any offer or chose them for a reason.",
+      "task": "Give two specific reasons that show you know the company.",
+      "talkingPoints": ["Something specific about their product or clients", "How your skills or interests match", "What you hope to learn there"],
+      "frame": "prep",
+      "targetSeconds": 60,
+      "minWpm": 120,
+      "maxWpm": 160,
+      "persona": "interviewer",
+      "openingLine": "Out of all the companies visiting campus, why us?"
+    }
+  ]
+}

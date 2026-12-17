@@ -1,0 +1,74 @@
+{
+  "id": "professional_meetings",
+  "track": "professional",
+  "title": "Meetings and updates",
+  "summary": "Stand-ups, weekly updates, bad news and asking for a decision.",
+  "isCore": true,
+  "scenarios": [
+    {
+      "id": "pm_standup_blocker",
+      "title": "Stand-up with a blocker",
+      "brief": "Daily stand-up on a video call with your team in Bengaluru and two people in Berlin. You are blocked on another team's API.",
+      "task": "Give your update and get help with the blocker, in under a minute.",
+      "talkingPoints": ["What you finished", "What you are doing today", "The blocker and who can unblock it", "What you need by when"],
+      "frame": "update",
+      "targetSeconds": 45,
+      "minWpm": 130,
+      "maxWpm": 165,
+      "persona": "manager",
+      "openingLine": "Okay, your turn. Quick update?"
+    },
+    {
+      "id": "pm_weekly_update",
+      "title": "Weekly update to your manager",
+      "brief": "Your one-on-one. Your manager has five minutes before a leadership review and needs your status.",
+      "task": "Summarise the week, flag one risk, and say what you need.",
+      "talkingPoints": ["The headline: on track or not", "Two things that moved this week", "One risk and your plan for it", "Anything you need from them"],
+      "frame": "update",
+      "targetSeconds": 60,
+      "minWpm": 125,
+      "maxWpm": 160,
+      "persona": "manager",
+      "openingLine": "I've got a review in ten minutes. Where are we this week?"
+    },
+    {
+      "id": "pm_deadline_slip",
+      "title": "Tell your manager the deadline will slip",
+      "brief": "The release is due Friday. Testing found a data bug and you need three more days.",
+      "task": "Give the bad news early and clearly, with a plan and a new date.",
+      "talkingPoints": ["The news, in the first sentence", "Why, in plain words", "What you are doing about it", "The new date and what it depends on"],
+      "frame": "update",
+      "targetSeconds": 60,
+      "minWpm": 120,
+      "maxWpm": 155,
+      "persona": "manager",
+      "openingLine": "You wanted to talk about Friday's release?"
+    },
+    {
+      "id": "pm_ask_decision",
+      "title": "Ask for a decision",
+      "brief": "Two approaches for a feature, and the team has debated for a week. You need your manager to choose today.",
+      "task": "Lay out both options and your recommendation, and ask for the decision.",
+      "talkingPoints": ["The decision needed, said first", "Option A and its cost", "Option B and its cost", "Your recommendation and the deadline"],
+      "frame": "prep",
+      "targetSeconds": 75,
+      "minWpm": 120,
+      "maxWpm": 155,
+      "persona": "manager",
+      "openingLine": "So what do you need from me?"
+    },
+    {
+      "id": "pm_disagree_politely",
+      "title": "Disagree in a meeting",
+      "brief": "A senior colleague proposes skipping code review to hit a date. You think it is risky.",
+      "task": "Disagree respectfully, explain the risk, and offer an alternative.",
+      "talkingPoints": ["Agree with the goal first", "The specific risk you see", "An alternative that still meets the date", "Ask what the group thinks"],
+      "frame": "prep",
+      "targetSeconds": 60,
+      "minWpm": 120,
+      "maxWpm": 155,
+      "persona": "manager",
+      "openingLine": "I think we should skip reviews this sprint to make the date. Any objections?"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ Future<void> bootstrapDataLayer({required bool enableObjectBox}) async {
   }
   await Hive.openBox<UserSettingsHive>(AppConstants.hiveSettingsBoxName);
   await Hive.openBox<String>(AppConstants.hiveChallengesBoxName);
+  await Hive.openBox<String>(AppConstants.hiveCoachBoxName);
 
   if (enableObjectBox) {
     await ObjectBoxStore.init();
