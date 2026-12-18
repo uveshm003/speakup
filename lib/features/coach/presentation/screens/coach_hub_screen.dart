@@ -79,7 +79,7 @@ class CoachHubScreen extends StatelessWidget {
                               Text(profile.track.label, style: theme.textTheme.titleLarge),
                               Text(
                                 profile.upcomingEvent.isNotEmpty
-                                    ? 'Preparing for: ${profile.upcomingEvent}'
+                                    ? 'Preparing for: ${profile.upcomingEvent}${_countdown(profile.daysToEvent(DateTime.now()))}'
                                     : (profile.role.isEmpty ? profile.track.description : profile.role),
                                 style: theme.textTheme.bodySmall,
                               ),
@@ -230,3 +230,10 @@ class _Action extends StatelessWidget {
     );
   }
 }
+
+String _countdown(int? days) => switch (days) {
+  null => '',
+  0 => ' · today',
+  1 => ' · tomorrow',
+  _ => ' · in $days days',
+};

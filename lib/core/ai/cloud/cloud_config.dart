@@ -24,6 +24,10 @@ abstract final class CloudConfig {
   /// Gemini model for real-time roleplay.
   static const String liveModel = String.fromEnvironment('GEMINI_LIVE_MODEL', defaultValue: 'gemini-live-2.5-flash-preview-native-audio-09-2025');
 
+  /// True while the project is on Gemini's free tier, under which Google may use requests to improve its products. The
+  /// consent screen says so. Set to false once the project is on the paid tier.
+  static const bool freeTier = bool.fromEnvironment('GEMINI_FREE_TIER', defaultValue: true);
+
   /// Use the App Check debug provider: for emulators and local builds registered in the Firebase console.
   static const bool appCheckDebug = bool.fromEnvironment('APP_CHECK_DEBUG');
 

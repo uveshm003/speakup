@@ -69,5 +69,13 @@ class Transcript extends Equatable {
 /// Lower-cases [word] and strips punctuation around it, keeping inner apostrophes and hyphens (`don't`, `follow-up`).
 String normalizeWord(String word) {
   final String lower = word.toLowerCase().trim();
-  return lower.replaceAll(RegExp(r"^[^a-z0-9']+|[^a-z0-9']+$"), '');
+  final String stripped = lower.replaceAll(RegExp(r"^[^a-z0-9']+|[^a-z0-9']+$"), '');
+  // Whisper sometimes spells a filler out as letters ("U.M."). Join those, and only those: "U.S." stays as it is.
+  if (stripped.contains('.')) {
+    final String joined = stripped.replaceAll('.', '');
+    if (_spelledFillers.contains(joined)) return joined;
+  }
+  return stripped;
 }
+
+const Set<String> _spelledFillers = <String>{'um', 'uh', 'er', 'ah', 'hm', 'mm', 'uhm', 'erm'};

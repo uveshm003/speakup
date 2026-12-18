@@ -14,7 +14,10 @@ void main() {
   });
 
   test('a word ends at the end of its voice span, not across the pause', () {
-    final List<TranscriptWord> w = WordTiming.fromTokens(<String>[' So', ' next'], <double>[1.0, 4.0], const <SpeechSpan>[SpeechSpan(0.9, 1.4), SpeechSpan(3.9, 4.5)]);
+    final List<TranscriptWord> w = WordTiming.fromTokens(<String>[' So', ' next'], <double>[1.0, 4.0], const <SpeechSpan>[
+      SpeechSpan(0.9, 1.4),
+      SpeechSpan(3.9, 4.5),
+    ]);
     expect(w.first.end, 1.4);
     expect(w.last.end, 4.5, reason: 'the last word is capped by its span');
   });
@@ -25,5 +28,13 @@ void main() {
     expect(w.first.start, 0);
     expect(w.last.start, 1, reason: 'the second word starts where the first span runs out');
     expect(w.last.end, 3);
+  });
+
+  test('normalising lower-cases, strips edge punctuation and joins spelled-out fillers only', () {
+    expect(normalizeWord('Basically,'), 'basically');
+    expect(normalizeWord("don't"), "don't");
+    expect(normalizeWord('U.M.,'), 'um');
+    expect(normalizeWord('u.h.'), 'uh');
+    expect(normalizeWord('U.S.'), 'u.s');
   });
 }

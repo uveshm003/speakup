@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/core/ai/cloud/cloud_config.dart';
 import 'package:speakup/core/widgets/app_button.dart';
 
 /// Asks before anything leaves the phone (routing rule 6). Returns true when the user agrees.
@@ -39,6 +40,14 @@ Future<bool> showCloudConsentSheet(BuildContext context) async {
                 'this off at any time in Coach settings.',
                 style: theme.textTheme.bodyMedium,
               ),
+              if (CloudConfig.freeTier) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'During the beta, SpeakUp uses Gemini\'s free tier, under which Google may use what is sent to improve its '
+                  'products.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
               const SizedBox(height: AppSpacing.xl),
               AppButton(label: 'Turn on cloud feedback', fullWidth: true, onPressed: () => Navigator.pop(c, true)),
               const SizedBox(height: AppSpacing.sm),

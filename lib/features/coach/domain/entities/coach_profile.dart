@@ -49,6 +49,14 @@ class CoachProfile extends Equatable {
   final String upcomingEvent;
   final DateTime? eventDate;
 
+  /// Whole days from [today] to the event: 0 on the day, null with no date or once it has passed.
+  int? daysToEvent(DateTime today) {
+    final DateTime? d = eventDate;
+    if (d == null || upcomingEvent.isEmpty) return null;
+    final int days = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+    return days < 0 ? null : days;
+  }
+
   CoachProfile copyWith({CoachTrack? track, String? role, String? industry, List<String>? goals, String? upcomingEvent, DateTime? eventDate}) {
     return CoachProfile(
       track: track ?? this.track,
