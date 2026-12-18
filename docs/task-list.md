@@ -21,41 +21,52 @@ Status: `[x]` done, `[~]` built but waiting on something only the owner can do, 
 
 ## Phase 0: spikes
 
-- [~] T-01 STT harness: run WAVs through each candidate speech model and report word error and kept fillers. Needs real Indian-English takes from the owner.
+- [~] T-01 STT harness: run WAVs through each candidate speech model and report word error and kept fillers. Built (`integration_test/stt_spike_test.dart`, [guide](phase-0-speech-spike.md)) and smoke-tested on the emulator with synthetic voices. Needs real Indian-English takes from the owner to pick the model.
 - [~] T-02 Gemma 4 E2B speed and heat on 2 to 3 phones with 6 to 8 GB. Needs the phones.
 - [~] T-03 On-device voice loop delay. Needs the phones.
 - [~] T-04 Firebase AI Logic and App Check. Needs a Firebase project (see `docs/cloud-setup.md`).
 
 ## Phase 1: offline core loop
 
-- [ ] T-10 Coach domain: Scenario, Take, Transcript, SpeechMetrics, FeedbackReport.
-- [ ] T-11 Speech metrics in plain Dart, run in an isolate: pace, pauses, fillers, hedges, repetition, restarts, time.
-- [ ] T-12 Hand-scored test set format and check. Real recordings (30 to 50) come from the owner.
-- [ ] T-13 Scenario packs per track, with talking points, a frame and target length.
-- [ ] T-14 Track and profile: Student or Professional, role, industry, goals, upcoming event.
-- [ ] T-15 Record a take of 1 to 3 minutes with talking points on screen.
-- [ ] T-16 Takes, metrics and reports stored in ObjectBox; progress across sessions.
-- [ ] T-17 Speech pipeline on the phone: VAD bundled, speech model downloaded on request.
+- [x] T-10 Coach domain: Scenario, Take, Transcript, SpeechMetrics, FeedbackReport.
+- [x] T-11 Speech metrics in plain Dart: pace, pauses, fillers, hedges, repetition, restarts, time. They run inline: under 1 ms for a three-minute take, so an isolate would cost more than it saves. Speech recognition runs in an isolate.
+- [~] T-12 Hand-scored test set format and check. Built ([format](handscored-test-set.md), debug export from the report). Real recordings (30 to 50) come from the owner.
+- [~] T-13 Scenario packs per track, with talking points, a frame and target length. 8 packs, 40 scenarios drafted; every line needs the owner's read.
+- [x] T-14 Track and profile: Student or Professional, role, industry, goals, upcoming event (with a countdown on the coach screen).
+- [x] T-15 Record a take of 1 to 3 minutes with talking points on screen.
+- [x] T-16 Takes, metrics and reports stored in ObjectBox; progress across sessions.
+- [x] T-17 Speech pipeline on the phone: VAD bundled, speech model downloaded on request.
 
 ## Phase 2: AI feedback
 
-- [ ] T-20 Model manager: Wi-Fi check, free-space check, checksum, progress, delete.
-- [ ] T-21 Versioned feedback prompt with a fixed JSON shape; parse, retry once, else metrics only.
-- [ ] T-22 AiRouter with the plan's six routing rules.
-- [ ] T-23 On-device feedback with Gemma 4 E2B.
-- [ ] T-24 Cloud feedback through Firebase AI Logic, with consent and App Check.
-- [ ] T-25 Personalised scenarios from the profile.
-- [ ] T-26 Report button for AI output.
+- [x] T-20 Model manager: Wi-Fi check, free-space check, checksum, progress, delete.
+- [x] T-21 Versioned feedback prompt with a fixed JSON shape; parse, retry once, else metrics only.
+- [x] T-22 AiRouter with the plan's six routing rules.
+- [x] T-23 On-device feedback with Gemma 4 E2B. Speed on real phones is T-02.
+- [x] T-24 Cloud feedback through Firebase AI Logic, with consent and App Check. Checking it live is T-04.
+- [x] T-25 Personalised scenarios from the profile.
+- [x] T-26 Report button for AI output.
 
 ## Phase 3: Pro and roleplay
 
-- [ ] T-30 Entitlements and paywall (`in_app_purchase`).
-- [ ] T-31 Monthly allowances, per-feature kill switches, cost log per cloud call.
-- [ ] T-32 Roleplay partner, on-device push-to-talk.
-- [ ] T-33 Roleplay partner, real-time voice for Pro (Gemini Live).
+- [x] T-30 Entitlements and paywall (`in_app_purchase`). Store products are part of T-42.
+- [x] T-31 Monthly allowances, per-feature kill switches, cost log per cloud call.
+- [x] T-32 Roleplay partner, on-device push-to-talk.
+- [x] T-33 Roleplay partner, real-time voice for Pro (Gemini Live). Checking it live needs the Firebase project.
 
 ## Phase 4: launch
 
-- [ ] T-40 Privacy policy and data safety answers (DPDP Act).
-- [ ] T-41 Store listing text, original to SpeakUp.
-- [ ] T-42 Release checklist: products in the stores, Firebase project, App Check, signing.
+- [~] T-40 Privacy policy and data safety answers (DPDP Act). [Draft](privacy-policy.md); needs the owner's details and a read against the Act's rules.
+- [~] T-41 Store listing text, original to SpeakUp. [Draft](store-listing.md); screenshots need a release build.
+- [~] T-42 Release checklist: products in the stores, Firebase project, App Check, signing. [Checklist](release-checklist.md); the items are the owner's.
+
+## Follow-ups
+
+- [ ] T-50 Migrate from `package:flutter/material.dart` to `material_ui` in one pass (deprecated in Flutter 3.50; CI runs
+      analyze with `--no-fatal-infos` until then).
+- [ ] T-51 Server-side receipt verification for Pro (Play Developer API, App Store Server API). Pro is checked on the
+      phone for now, with a week's grace.
+- [ ] T-52 `flutter_tts` and `record_android` apply the Kotlin Gradle plugin, which future Flutter versions will refuse.
+      Update them when fixed versions ship.
+- [ ] T-53 Bring the web build back, or drop the `web/` folder: `flutter build web` fails because the folder has no
+      `index.html` (web was removed in 7007fec since ObjectBox does not run there). The coach already turns itself off on web.

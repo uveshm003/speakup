@@ -119,3 +119,10 @@ app.*.symbols
 !/dev/ci/**/Gemfile.lock
 # macOS
 .DS_Store
+
+# Firebase settings for --dart-define-from-file (see docs/cloud-setup.md)
+cloud.json
+
+# Swift Package Manager pins and Flutter migration backups (pubspec.lock is not tracked either)
+**/xcshareddata/swiftpm/Package.resolved
+*.backup
