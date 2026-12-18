@@ -1,8 +1,10 @@
+import 'package:equatable/equatable.dart';
+
 import 'model_catalog.dart';
 
 enum ModelPhase { unsupported, notInstalled, downloading, installed, failed }
 
-class ModelState {
+class ModelState extends Equatable {
   const ModelState(this.phase, {this.progress = 0, this.message = ''});
 
   static const ModelState notInstalled = ModelState(ModelPhase.notInstalled);
@@ -16,6 +18,9 @@ class ModelState {
   final String message;
 
   bool get isInstalled => phase == ModelPhase.installed;
+
+  @override
+  List<Object?> get props => <Object?>[phase, progress, message];
 }
 
 /// What to tell the user before a download starts.

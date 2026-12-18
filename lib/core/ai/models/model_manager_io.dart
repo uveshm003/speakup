@@ -34,6 +34,7 @@ class ModelManagerIo extends ModelManager {
   ModelState stateOf(String id) => _states[id] ?? ModelState.notInstalled;
 
   void _set(String id, ModelState state) {
+    if (_states[id] == state) return;
     _states[id] = state;
     _changes.add(Map<String, ModelState>.unmodifiable(_states));
   }
@@ -122,7 +123,8 @@ class ModelManagerIo extends ModelManager {
             sink.add(chunk);
             hasher.add(chunk);
             done += chunk.length;
-            _set(spec.id, ModelState(ModelPhase.downloading, progress: (done / spec.bytes).clamp(0, 1)));
+            // Whole percents only: a chunk is a few kilobytes, and each change rebuilds the screens that show it.
+            _set(spec.id, ModelState(ModelPhase.downloading, progress: (done * 100 ~/ spec.bytes).clamp(0, 100) / 100));
           }
         } finally {
           await sink.close();
