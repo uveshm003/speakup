@@ -66,7 +66,12 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
     final AiServices ai = await _ai;
     _id = 'take_${DateTime.now().millisecondsSinceEpoch}';
     _path = await ai.newTakePath(_id!);
-    await _recorder.startWav(_path!);
+    try {
+      await _recorder.startWav(_path!);
+    } catch (_) {
+      emit(state.copyWith(phase: TakePhase.ready, message: 'The microphone could not start. Close any app that is using it, then try again.'));
+      return;
+    }
     _clock
       ..reset()
       ..start();

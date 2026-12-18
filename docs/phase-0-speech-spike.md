@@ -7,7 +7,7 @@ model before the beta. It covers T-01; T-02 and T-03 (Gemma speed and the voice 
 
 | Model | Size | Notes |
 | --- | --- | --- |
-| `whisper-tiny.en` | 103 MB | The default download. Fast. |
+| `whisper-tiny.en` | 99 MB | The default download. Fast. |
 | `whisper-base.en` | 153 MB | "More accurate" in Coach settings. |
 | `moonshine-base.en` | 274 MB | Candidate only (debug builds list it). Not offered to users unless it wins. |
 

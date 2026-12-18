@@ -46,7 +46,7 @@ SPEAKUP PRO
 • Every scenario pack, including HR rounds, viva, appraisals and presenting
 Free users get 3 cloud feedbacks a month to try it.
 
-The on-device coach needs a one-time download (about 100 MB for speech; about 2.6 GB for the feedback model, on
+The on-device coach needs a one-time download (about 100 MB for speech; about 2.4 GB for the feedback model, on
 supported phones). Card practice works without it.
 
 **Category:** Education. **Tags:** language learning, public speaking, interview practice.

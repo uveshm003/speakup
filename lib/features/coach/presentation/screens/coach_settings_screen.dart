@@ -118,7 +118,9 @@ class CoachSettingsScreen extends StatelessWidget {
                         child: Text(
                           state.isPro
                               ? (state.entitlement.source == EntitlementSource.debug ? 'Pro (debug)' : 'Pro is on')
-                              : 'Free plan. ${state.allowances.freeFeedbackPerMonth} cloud feedbacks a month.',
+                              : state.cloudConfigured
+                              ? 'Free plan. ${state.allowances.freeFeedbackPerMonth} cloud feedbacks a month.'
+                              : 'Free plan.',
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),

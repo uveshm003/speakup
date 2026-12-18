@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/ai/cloud/cloud_config.dart';
 import 'package:speakup/core/widgets/app_button.dart';
+import 'bullet_text.dart';
 
 /// Asks before anything leaves the phone (routing rule 6). Returns true when the user agrees.
 Future<bool> showCloudConsentSheet(BuildContext context) async {
@@ -31,7 +32,7 @@ Future<bool> showCloudConsentSheet(BuildContext context) async {
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text('•  $line', style: theme.textTheme.bodyMedium),
+                  child: BulletText(line, style: theme.textTheme.bodyMedium),
                 ),
               const SizedBox(height: AppSpacing.sm),
               Text(

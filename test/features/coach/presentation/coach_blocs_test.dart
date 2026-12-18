@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 import 'package:speakup/core/ai/ai_router.dart';
 import 'package:speakup/core/ai/models/model_catalog.dart';
 import 'package:speakup/core/ai/models/model_manager.dart';
+import 'package:speakup/core/ai/voice/coach_recorder.dart';
 import 'package:speakup/core/ai/voice/roleplay_partner.dart';
 import 'package:speakup/features/coach/data/datasources/scenario_asset_source.dart';
 import 'package:speakup/features/coach/data/repositories/coach_profile_repository_impl.dart';
@@ -25,6 +26,9 @@ import 'package:speakup/features/coach/presentation/bloc/coach_state.dart';
 import 'package:speakup/features/coach/presentation/bloc/paywall_bloc.dart';
 import 'package:speakup/features/coach/presentation/bloc/roleplay_bloc.dart';
 import 'package:speakup/features/coach/presentation/bloc/scenario_library_bloc.dart';
+import 'package:speakup/features/coach/presentation/bloc/take_bloc.dart';
+import 'package:speakup/features/coach/presentation/bloc/take_event.dart';
+import 'package:speakup/features/coach/presentation/bloc/take_state.dart';
 
 import '../domain/generate_feedback_test.dart' show ScriptedGenerator, scenario;
 import '../domain/generate_scenario_test.dart' show scenarioJson;
@@ -262,4 +266,32 @@ void main() {
       await b.close();
     });
   });
+
+  test('a microphone that will not start leaves the take ready, with a message', () async {
+    final TakeBloc bloc = TakeBloc(
+      scenario: scenario,
+      ai: Future<FakeAiServices>.value(ai),
+      takes: MemoryTakeRepository(),
+      usage: usage,
+      coach: () => coach.state,
+      onUsageChanged: () {},
+      recorder: _BrokenRecorder(),
+    );
+    addTearDown(bloc.close);
+
+    bloc.add(const TakeStartRequested());
+    await settle();
+
+    expect(bloc.state.phase, TakePhase.ready);
+    expect(bloc.state.message, contains('microphone could not start'));
+  });
+}
+
+/// A recorder with permission whose start fails, as when another app holds the microphone.
+class _BrokenRecorder extends CoachRecorder {
+  @override
+  Future<bool> hasPermission() async => true;
+
+  @override
+  Future<void> startWav(String path) async => throw Exception('busy');
 }

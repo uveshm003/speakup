@@ -46,9 +46,14 @@ class ProgressState extends Equatable {
   final List<Take> takes;
   final List<RoleplaySession> roleplays;
 
-  /// Analysed takes, oldest first, measured with the current metrics version, for trend charts.
+  /// Analysed takes with words in them, oldest first, measured with the current metrics version, for trend charts. A
+  /// silent take would chart as 0 words a minute and 0 fillers, which says nothing about the speaker.
   List<Take> get trend {
-    final List<Take> analysed = takes.where((Take t) => t.status == TakeStatus.analysed && t.metrics != null).toList().reversed.toList();
+    final List<Take> analysed = takes
+        .where((Take t) => t.status == TakeStatus.analysed && t.metrics != null && t.metrics!.wordCount > 0)
+        .toList()
+        .reversed
+        .toList();
     if (analysed.isEmpty) return analysed;
     final int version = analysed.last.metrics!.version;
     final List<Take> same = analysed.where((Take t) => t.metrics!.version == version).toList();

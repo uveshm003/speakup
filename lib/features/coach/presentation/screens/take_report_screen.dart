@@ -196,7 +196,10 @@ class _Report extends StatelessWidget {
           Text('Your fillers: ${_top(m.fillers, '')}', style: theme.textTheme.bodySmall),
         ],
         const SizedBox(height: AppSpacing.xl),
-        if (r == null || r.isMetricsOnly) _NoJudgement(hasWords: hasWords) else _Judged(report: r, take: take),
+        if (r == null || r.isMetricsOnly)
+          _NoJudgement(hasWords: hasWords, noAudio: take.durationSeconds < _noAudioSeconds)
+        else
+          _Judged(report: r, take: take),
         if (hasWords) ...<Widget>[
           const SizedBox(height: AppSpacing.xl),
           const SectionTitle(title: 'What you said'),
@@ -360,16 +363,23 @@ class _Judged extends StatelessWidget {
   }
 }
 
+/// Takes are at least 3 seconds, so less audio than this means the microphone gave nothing: another app had it, or the
+/// phone blocked it.
+const double _noAudioSeconds = 0.5;
+
 class _NoJudgement extends StatelessWidget {
-  const _NoJudgement({required this.hasWords});
+  const _NoJudgement({required this.hasWords, this.noAudio = false});
 
   final bool hasWords;
+  final bool noAudio;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final CoachState coach = context.watch<CoachBloc>().state;
-    final String why = !hasWords
+    final String why = noAudio
+        ? 'The microphone picked up no sound. Check that no other app is using it, then try again.'
+        : !hasWords
         ? (coach.hasSpeechModel
               ? 'The take was too quiet or too short to transcribe.'
               : 'Download the speech model to get a transcript and feedback.')

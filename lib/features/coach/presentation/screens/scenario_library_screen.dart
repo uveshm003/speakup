@@ -15,6 +15,7 @@ import '../bloc/coach_bloc.dart';
 import '../bloc/coach_state.dart';
 import '../bloc/scenario_library_bloc.dart';
 import '../widgets/coach_style.dart';
+import '../widgets/bullet_text.dart';
 
 /// Every scenario for the user's track. [roleplay] opens scenarios into a roleplay rather than a solo take.
 class ScenarioLibraryScreen extends StatelessWidget {
@@ -149,7 +150,7 @@ Future<void> showScenarioSheet(BuildContext context, Scenario s, {bool roleplay 
               Text(s.frame.steps.join('  →  '), style: theme.textTheme.bodyMedium),
               const SizedBox(height: AppSpacing.md),
               Text('Talking points', style: theme.textTheme.labelLarge),
-              for (final String p in s.talkingPoints) Text('•  $p', style: theme.textTheme.bodyMedium),
+              for (final String p in s.talkingPoints) BulletText(p, style: theme.textTheme.bodyMedium),
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Aim for about ${formatSeconds(s.targetSeconds.toDouble())} at ${s.minWpm}–${s.maxWpm} words a minute.',

@@ -240,7 +240,16 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColorsNew.surfaceContainerLow,
         selectedColor: AppColorsNew.primaryContainer,
-        labelStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w500),
+        // Without a colour here, chip labels came out white on the light background.
+        labelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: WidgetStateColor.resolveWith(
+            (Set<WidgetState> states) => states.contains(WidgetState.selected) ? AppColorsNew.onPrimaryContainer : AppColorsNew.onSurface,
+          ),
+        ),
+        checkmarkColor: AppColorsNew.onPrimaryContainer,
         side: BorderSide.none,
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

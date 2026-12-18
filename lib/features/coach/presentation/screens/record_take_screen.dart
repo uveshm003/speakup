@@ -17,6 +17,7 @@ import '../bloc/take_event.dart';
 import '../bloc/take_state.dart';
 import '../widgets/coach_style.dart';
 import '../widgets/model_tile.dart';
+import '../widgets/bullet_text.dart';
 
 /// Records one take with the talking points on screen (T-15), then shows the analysis as it runs.
 class RecordTakeScreen extends StatelessWidget {
@@ -98,7 +99,7 @@ class _Recorder extends StatelessWidget {
               for (final String p in scenario.talkingPoints)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text('•  $p', style: theme.textTheme.bodyLarge),
+                  child: BulletText(p, style: theme.textTheme.bodyLarge),
                 ),
             ],
           ),
