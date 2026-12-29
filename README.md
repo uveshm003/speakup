@@ -22,6 +22,12 @@ A fully offline Flutter app for English communication practice through guided ca
 
 ---
 
+| A practice session | Topic card | Mini guide | Timer |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/demo.webp" width="190" alt="Picking a topic, drawing a card and practising against the timer"> | <img src="docs/screenshots/card.webp" width="190" alt="A topic card with its guide and vocabulary"> | <img src="docs/screenshots/guide.webp" width="190" alt="The short guide for a topic"> | <img src="docs/screenshots/timer.webp" width="190" alt="Practising against the timer, with the guide below"> |
+
+---
+
 ## 📖 Table of Contents
 
 - [Overview](#-overview)
