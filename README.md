@@ -4,14 +4,14 @@
 
 ### Speak with confidence. Every day.
 
-A fully offline Flutter app for English communication practice through guided card-draw sessions — built for all 6 Flutter platforms from a single codebase.
+A fully offline Flutter app for English communication practice through guided card-draw sessions — built for mobile and desktop from a single codebase.
 
 <br/>
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
-[![License: MIT](https://img.shields.io/badge/License-MIT-5C4EFA?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-22C55E?style=for-the-badge)]()
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-5C4EFA?style=for-the-badge)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-22C55E?style=for-the-badge)]()
 [![Offline](https://img.shields.io/badge/100%25-Offline-F59E0B?style=for-the-badge)]()
 
 <br/>
@@ -88,11 +88,11 @@ A fully offline Flutter app for English communication practice through guided ca
 
 ### Platform Support
 
-| Android | iOS | Web | Windows | macOS | Linux |
-|:-------:|:---:|:---:|:-------:|:-----:|:-----:|
-| ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Android | iOS | Windows | macOS | Linux |
+|:-------:|:---:|:-------:|:-----:|:-----:|
+| ✅ | ✅ | ✅ | ✅ | ✅ |
 
-All platforms share a single codebase. Navigation adapts: bottom navigation bar on mobile/tablet, sidebar navigation rail on desktop/web (width > 1024px).
+All platforms share a single codebase. Navigation adapts: bottom navigation bar on mobile/tablet, sidebar navigation rail on desktop (width > 1024px).
 
 ---
 
@@ -200,7 +200,6 @@ flutter pub run build_runner build --delete-conflicting-outputs
 
 ```bash
 flutter run                     # connected device or emulator
-flutter run -d chrome           # web
 flutter run -d windows          # Windows desktop
 flutter run -d macos            # macOS desktop
 flutter run -d linux            # Linux desktop
@@ -217,9 +216,6 @@ flutter build appbundle --release
 
 # iOS  (requires macOS + Xcode)
 flutter build ios --release
-
-# Web
-flutter build web --release --web-renderer canvaskit
 
 # Windows
 flutter build windows --release
@@ -369,7 +365,7 @@ SpeakUp ships with **110+ curated topic cards** across 11 categories. Each card 
 - [x] Session history, streak tracking, calendar heatmap
 - [x] Custom categories and cards locally via ObjectBox
 - [x] Favorites, onboarding, dark/light/system theme
-- [x] All 6 Flutter platforms supported
+- [x] Android, iOS, Windows, macOS and Linux supported
 
 ### v1.1 — Post-MVP
 - [ ] Voice recording with self-review playback
@@ -380,13 +376,9 @@ SpeakUp ships with **110+ curated topic cards** across 11 categories. Each card 
 
 ## 📄 License
 
-```
-MIT License
+Copyright 2026 SpeakUp Contributors
 
-Copyright (c) 2026 SpeakUp Contributors
-
-Permission is hereby granted, free of charge...
-```
+Licensed under the [Apache License 2.0](LICENSE).
 
 <div align="center">
 

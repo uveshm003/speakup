@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**SpeakUp** — a fully offline Flutter app for English communication practice via guided card-draw sessions. Single codebase targeting all 6 Flutter platforms (Android, iOS, Web, Windows, macOS, Linux). No network calls are part of core functionality; keep it offline-first.
+**SpeakUp** — a fully offline Flutter app for English communication practice via guided card-draw sessions. Single codebase targeting Android, iOS, Windows, macOS and Linux (no web build: ObjectBox does not support it). No network calls are part of core functionality; keep it offline-first.
 
 ## Commands
 
 ```bash
 flutter pub get                                                # install deps
 flutter pub run build_runner build --delete-conflicting-outputs # codegen (see below)
-flutter run                                                    # device/emulator (-d chrome|windows|macos|linux)
+flutter run                                                    # device/emulator (-d windows|macos|linux)
 flutter analyze                                                # lint (uses package:flutter_lints)
 flutter test                                                   # all tests
 flutter test test/features/settings/presentation/bloc/settings_bloc_test.dart  # single file

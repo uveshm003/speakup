@@ -3,7 +3,7 @@
 This file provides comprehensive context for AI assistants analyzing, navigating, or modifying the SpeakUp repository.
 
 ## 🎤 Project Overview
-**SpeakUp** is a fully-offline Flutter application designed to help non-native English speakers practice their communication skills. It uses a guided card-draw experience with built-in or custom topic cards featuring mini-guides and vocabulary boosts. It supports all 6 major Flutter platforms: Android, iOS, Web, Windows, macOS, and Linux.
+**SpeakUp** is a fully-offline Flutter application designed to help non-native English speakers practice their communication skills. It uses a guided card-draw experience with built-in or custom topic cards featuring mini-guides and vocabulary boosts. It supports Android, iOS, Windows, macOS, and Linux.
 
 ## 🛠 Tech Stack
 - **Framework & Language**: Flutter (SDK `^3.11.0` / 3.19+ req), Dart (3.3+)
