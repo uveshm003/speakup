@@ -28,7 +28,7 @@ Feature-Driven Clean Architecture. `lib/` has three roots:
 - **`lib/core/`** — cross-feature utilities, constants, errors, and shared widgets (`AppShell`, buttons, etc.).
 - **`lib/features/`** — one directory per feature, each split into Clean Architecture layers.
 
-Features: `card_draw`, `challenges`, `custom_categories`, `favorites`, `history`, `home`, `navigation`, `onboarding`, `practice`, `settings`, `splash`.
+Features: `card_draw`, `challenges`, `coach`, `custom_categories`, `favorites`, `history`, `home`, `navigation`, `onboarding`, `practice`, `settings`, `splash`.
 
 Each non-trivial feature follows:
 ```
@@ -42,6 +42,7 @@ feature/
 - **`presentation/` must not import `data/` directly.** UI talks only to its BLoC or reads `domain/` entities.
 - Single-feature widgets → that feature's `presentation/widgets/`. Widgets shared across features → `lib/core/widgets/`.
 - Use design tokens from `lib/config/theme/` (colors, spacing, radius, typography) — never hardcode Flutter colors/sizes.
+- **Look:** a ruled white cue card (`CueCard`) on a cool grey desk, in navy ink. Red is kept for speaking and recording, the card's heading rule, the selected tab and favorites. No gradients, no shadows.
 - New BLoC or Repository → register it in the `MultiRepositoryProvider` / `MultiBlocProvider` in `lib/config/app.dart`.
 - Most directories have a barrel file (e.g. `card_draw.dart`, `domain.dart`, `widgets.dart`) — add new public exports there.
 
@@ -50,7 +51,7 @@ feature/
 - **State management:** `flutter_bloc` everywhere. No `setState()` for business logic. Global/persistent BLoCs live in `lib/config/app.dart`; screen-scoped ones are provided locally.
 - **ObjectBox** — high-performance store for heavy entities (`TopicCard`, `PracticeSession`, `CustomCategory`). Accessed via `ObjectBoxStore`. Has a web/io conditional split (`objectbox_store_web.dart` / `objectbox_store_io.dart`).
 - **Hive** — lightweight key-value store for `UserSettings` and `ChallengeProgress`. Box names are constants in `lib/core/constants/app_constants.dart`.
-- **Startup** (`lib/main.dart` → `bootstrapDataLayer`): registers Hive adapters, opens boxes, and on non-web initializes ObjectBox + seeds the built-in deck from `assets/data/cards.json`. **ObjectBox is disabled on web** (`enableObjectBox: !kIsWeb`) — guard ObjectBox-dependent code paths accordingly. Google Fonts runtime fetching is disabled; all fonts are bundled under `assets/fonts/`.
+- **Startup** (`lib/main.dart` → `bootstrapDataLayer`): registers Hive adapters, opens boxes, and on non-web initializes ObjectBox + seeds the built-in deck from `assets/data/cards.json`. **ObjectBox is disabled on web** (`enableObjectBox: !kIsWeb`) — guard ObjectBox-dependent code paths accordingly. The font, Atkinson Hyperlegible Next, is bundled under `assets/fonts/`.
 
 ## Navigation
 

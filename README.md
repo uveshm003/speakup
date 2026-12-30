@@ -10,9 +10,9 @@ A fully offline Flutter app for English communication practice through guided ca
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-5C4EFA?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-22C55E?style=for-the-badge)]()
-[![Offline](https://img.shields.io/badge/100%25-Offline-F59E0B?style=for-the-badge)]()
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-16203A?style=for-the-badge)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-16203A?style=for-the-badge)]()
+[![Offline](https://img.shields.io/badge/100%25-Offline-C8281E?style=for-the-badge)]()
 
 <br/>
 
@@ -72,11 +72,11 @@ A fully offline Flutter app for English communication practice through guided ca
 
 | Feature | Description |
 |---------|-------------|
-| 🃏 **Card Draw System** | Draw random topic cards from 11 built-in categories with a smooth 3D flip animation |
+| 🃏 **Card Draw System** | Draw random topic cards from 11 built-in categories, each on a ruled cue card that flips over |
 | 📖 **Mini Guide** | Every card includes 3–5 structured bullet points — context, arguments, and angles to think about before speaking |
 | 📚 **Vocabulary Boost** | 5 topic-relevant, intermediate-to-advanced English words with definitions per card — curated, not generic |
-| ⏱ **Practice Timer** | Preset durations (30s, 1m, 2m, 3m, 5m) or custom input. Immersive countdown ring changes color as time runs out |
-| 👀 **Split Practice View** | Beautifully integrated, scrollable bottom-tab view during active practice to give continuous access to Mini Guide and Vocabulary without structural constraints |
+| ⏱ **Practice Timer** | Preset durations (30s, 1m, 2m, 3m, 5m) or custom input. A large countdown that turns red as time runs out |
+| 👀 **Split Practice View** | The talking points and useful words stay on screen, above the timer, while you speak |
 | 📅 **Session History** | Every completed session is logged locally with card title, category, duration, and timestamp |
 | 🔥 **Streak Tracking** | Consecutive daily practice streak with a calendar heatmap view |
 | 🏆 **Challenges** | Enroll in spaced/repeated learning challenges with pre-assigned daily prompts |
@@ -105,8 +105,7 @@ All platforms share a single codebase. Navigation adapts: bottom navigation bar 
 | **Structured Storage** | `objectbox` | High-performance local DB for cards, sessions, categories |
 | **Preferences** | `hive` + `hive_flutter` | Lightweight key-value store for user settings & challenge progress |
 | **Code Generation** | `build_runner` + `freezed` | Immutable models, union types, JSON serialization |
-| **DI** | `get_it` + `injectable` | Service locator for repositories and use cases |
-| **Fonts** | `google_fonts` | Plus Jakarta Sans (display) + Inter (body) |
+| **Font** | Atkinson Hyperlegible Next | Made for easy reading, bundled in `assets/fonts/` |
 | **Platform Sizing** | `window_manager` | Minimum window size control on desktop platforms |
 | **App Info** | `package_info_plus` | App version display in Settings |
 | **Equality** | `equatable` | Value equality for BLoC states and domain entities |
@@ -137,14 +136,14 @@ UI Event  →  BLoC  →  Use Case  →  Repository Interface  →  Repository I
 lib/
 ├── config/
 │   ├── router/            # GoRouter configuration & route constants
-│   ├── theme/             # AppTheme, AppColorsNew, AppRadius, AppSpacing
+│   ├── theme/             # AppTheme, AppColors, AppTextStyles, AppRadius, AppSpacing
 │   └── app.dart           # Root App widget, MultiBlocProvider setup
 ├── core/
 │   ├── constants/         # AppStrings, AppAssets, AppConstants
 │   ├── errors/            # Failure base classes
 │   ├── extensions/        # BuildContext, String, DateTime helpers
 │   ├── utils/             # ObjectBoxStore, Responsive, StreakCalculator
-│   └── widgets/           # AppShell, AppButton, TopicCard UI
+│   └── widgets/           # AppShell, AppButton, CueCard
 ├── features/
 │   ├── home/              # Dashboard & built-in categories
 │   ├── card_draw/         # Library, Shuffle algorithm, DTOs
@@ -237,14 +236,14 @@ flutter build linux --release
 |--------|-------|-------------|
 | Splash | `/` | Animated app entry. Navigates to onboarding or home based on first-launch flag |
 | Onboarding | `/onboarding` | 3-page carousel explaining the app. Shown only on first launch |
-| Home | `/home` | Streak counter, Quick Draw CTA, category grid, recent sessions |
+| Home | `/home` | A card to draw from, streak and session counts, the speaking coach, all topics |
 | Category Select | `/home/category-select` | Choose category and difficulty filter before drawing |
-| Card Draw | `/home/card-draw` | 3D card flip animation revealing the topic. Swipe to re-draw |
-| Card Detail | `/home/card-detail` | Full topic view with expandable Mini Guide and Vocabulary Boost |
+| Card Draw | `/home/card-draw` | A cue card that turns over to show the topic. Redraw for another |
+| Card Detail | `/home/card-detail` | The topic with its talking points and useful words |
 | Challenges | `/challenges` | Streak-based guided pathways with predefined prompts |
-| Timer Setup | `/home/timer-setup` | Premium duration selector with horizontal pills and custom inputs |
-| Active Practice | `/home/active-practice` | Fullscreen focus mode. Immersive countdown ring + embedded sticky helper tabs |
-| Session End | `/home/session-end` | Session summary, streak celebration, and next-action CTAs |
+| Timer Setup | `/home/timer-setup` | Preset lengths or your own |
+| Active Practice | `/home/active-practice` | The card and its talking points, with the countdown, recording, pause and stop below |
+| Session End | `/home/session-end` | What you just did, your streak, and what to do next |
 | History | `/history` | Streak heatmap calendar + session log grouped by date |
 | Favorites | `/favorites` | Grid of bookmarked cards with quick draw |
 | My Categories | `/custom-categories` | List of user-created category decks. Create, edit, delete |
@@ -307,7 +306,7 @@ SpeakUp uses **flutter_bloc** throughout. Every screen is driven by a dedicated 
 | `CategoryBloc` | Category list, difficulty filtering |
 | `CardDrawBloc` | Current card, flip state, favorite toggle |
 | `ChallengesBloc` | Challenge tracking, daily progression, prompt assignment |
-| `TimerBloc` | Countdown via `Stream.periodic`, pause/resume/stop |
+| `TimerBloc` | Countdown, pause/resume/stop |
 | `SessionEndBloc` | Session persistence, streak recalculation |
 | `HistoryBloc` | Session log, heatmap data |
 | `FavoritesBloc` | Favorites list, quick draw |
@@ -359,16 +358,16 @@ SpeakUp ships with **110+ curated topic cards** across 11 categories. Each card 
 
 ### v1.0 — MVP *(Current)*
 - [x] 110+ built-in cards across 11 categories with Mini Guide + Vocabulary
-- [x] Immersive Card flip animations & filtering 
+- [x] Cue cards that flip, with difficulty filtering
 - [x] Guided Challenges Pathways integrated efficiently
-- [x] Premium Split View Practice timer design 
+- [x] Practice timer with the talking points on screen
 - [x] Session history, streak tracking, calendar heatmap
 - [x] Custom categories and cards locally via ObjectBox
+- [x] Voice recording with playback
 - [x] Favorites, onboarding, dark/light/system theme
 - [x] Android, iOS, Windows, macOS and Linux supported
 
 ### v1.1 — Post-MVP
-- [ ] Voice recording with self-review playback
 - [ ] Daily practice reminders (push notifications)
 - [ ] Exportable session history (CSV)
 
