@@ -10,9 +10,9 @@ A fully offline Flutter app for English communication practice through guided ca
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-16203A?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-16203A?style=for-the-badge)]()
-[![Offline](https://img.shields.io/badge/100%25-Offline-C8281E?style=for-the-badge)]()
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-7C1D3F?style=for-the-badge)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-7C1D3F?style=for-the-badge)]()
+[![Offline](https://img.shields.io/badge/100%25-Offline-7C1D3F?style=for-the-badge)]()
 
 <br/>
 
@@ -22,9 +22,9 @@ A fully offline Flutter app for English communication practice through guided ca
 
 ---
 
-| A practice session | Topic card | Mini guide | Timer |
+| A practice session | Practice | Progress | Speaking |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/demo.webp" width="190" alt="Picking a topic, drawing a card and practising against the timer"> | <img src="docs/screenshots/card.webp" width="190" alt="A topic card with its guide and vocabulary"> | <img src="docs/screenshots/guide.webp" width="190" alt="The short guide for a topic"> | <img src="docs/screenshots/timer.webp" width="190" alt="Practising against the timer, with the guide below"> |
+| <img src="docs/screenshots/demo.webp" width="190" alt="Reading the notes of a prompt, choosing a length and speaking"> | <img src="docs/screenshots/home.webp" width="190" alt="Today's prompt, the button to speak on it, and the week so far"> | <img src="docs/screenshots/progress.webp" width="190" alt="Past sessions, each with a line as long as the time spoken"> | <img src="docs/screenshots/timer.webp" width="190" alt="Speaking from the talking points, with the time left and the voice drawn under them"> |
 
 ---
 
@@ -72,19 +72,19 @@ A fully offline Flutter app for English communication practice through guided ca
 
 | Feature | Description |
 |---------|-------------|
-| 🃏 **Card Draw System** | Draw random topic cards from 11 built-in categories, each on a ruled cue card that flips over |
+| 🃏 **Card Draw System** | Draw random topic cards from 11 built-in categories, or start from the prompt the app picks for the day |
 | 📖 **Mini Guide** | Every card includes 3–5 structured bullet points — context, arguments, and angles to think about before speaking |
 | 📚 **Vocabulary Boost** | 5 topic-relevant, intermediate-to-advanced English words with definitions per card — curated, not generic |
-| ⏱ **Practice Timer** | Preset durations (30s, 1m, 2m, 3m, 5m) or custom input. A large countdown that turns red as time runs out |
+| ⏱ **Practice Timer** | Preset durations (30s, 1m, 2m, 3m, 5m) or custom input. The time left stays large on screen while you speak |
 | 👀 **Split Practice View** | The talking points and useful words stay on screen, above the timer, while you speak |
-| 📅 **Session History** | Every completed session is logged locally with card title, category, duration, and timestamp |
-| 🔥 **Streak Tracking** | Consecutive daily practice streak with a calendar heatmap view |
+| 📅 **Session History** | Every session is kept on the device, drawn as a line as long as the time you spoke |
+| 🔥 **Streak Tracking** | Consecutive daily practice streak with bars for the week and a calendar for each month |
 | 🏆 **Challenges** | Enroll in spaced/repeated learning challenges with pre-assigned daily prompts |
-| ❤️ **Favorites** | Bookmark any card. Quickly re-draw from your saved favorites |
+| 🔖 **Saved cards** | Keep any card and come back to it, or have one picked for you |
 | 🏷 **Difficulty Filtering** | Filter cards by Beginner, Intermediate, or Advanced before drawing |
 | ✏️ **Custom Categories** | Create your own topic decks with custom cards, optional guide bullets, and vocabulary — saved locally |
-| 🎯 **Onboarding** | 3-screen carousel shown only on first launch. Replayable from Settings |
-| ⚙️ **Settings** | Default timer, text size scaling, dark/light/system theme, clear history |
+| 🎯 **Onboarding** | Three short steps, shown only on first launch |
+| ⚙️ **Settings** | Default timer, backup and restore, delete all data. Text size and dark mode follow the device |
 
 ### Platform Support
 
@@ -92,7 +92,7 @@ A fully offline Flutter app for English communication practice through guided ca
 |:-------:|:---:|:-------:|:-----:|:-----:|
 | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-All platforms share a single codebase. Navigation adapts: bottom navigation bar on mobile/tablet, sidebar navigation rail on desktop (width > 1024px).
+All platforms share a single codebase. The four tabs sit along the bottom on a phone and down the left on anything wider than 768 px, where a prompt's notes open beside it.
 
 ---
 
@@ -101,11 +101,11 @@ All platforms share a single codebase. Navigation adapts: bottom navigation bar 
 | Category | Package | Purpose |
 |----------|---------|---------|
 | **State Management** | `flutter_bloc` + `bloc` | Predictable, event-driven state across all features |
-| **Navigation** | `go_router` | Declarative routing with `ShellRoute` for persistent bottom nav |
+| **Navigation** | `go_router` | Declarative routing with `StatefulShellRoute` for the four tabs |
 | **Structured Storage** | `objectbox` | High-performance local DB for cards, sessions, categories |
 | **Preferences** | `hive` + `hive_flutter` | Lightweight key-value store for user settings & challenge progress |
 | **Code Generation** | `build_runner` + `freezed` | Immutable models, union types, JSON serialization |
-| **Font** | Atkinson Hyperlegible Next | Made for easy reading, bundled in `assets/fonts/` |
+| **Fonts** | Literata, Hanken Grotesk | Literata sets the words people say aloud, Hanken Grotesk the app around them. Bundled in `assets/fonts/` |
 | **Platform Sizing** | `window_manager` | Minimum window size control on desktop platforms |
 | **App Info** | `package_info_plus` | App version display in Settings |
 | **Equality** | `equatable` | Value equality for BLoC states and domain entities |
@@ -142,10 +142,10 @@ lib/
 │   ├── constants/         # AppStrings, AppAssets, AppConstants
 │   ├── errors/            # Failure base classes
 │   ├── extensions/        # BuildContext, String, DateTime helpers
-│   ├── utils/             # ObjectBoxStore, Responsive, StreakCalculator
-│   └── widgets/           # AppShell, AppButton, CueCard
+│   ├── utils/             # ObjectBoxStore, StreakCalculator
+│   └── widgets/           # AppShell, PageBody, RuledRow, WordTabs, SpokenLine
 ├── features/
-│   ├── home/              # Dashboard & built-in categories
+│   ├── home/              # Today's prompt and the week
 │   ├── card_draw/         # Library, Shuffle algorithm, DTOs
 │   ├── practice/          # Timer Setup & Active Practice loop
 │   ├── challenges/        # Streak-based learning track features
@@ -234,20 +234,23 @@ flutter build linux --release
 
 | Screen | Route | Description |
 |--------|-------|-------------|
-| Splash | `/` | Animated app entry. Navigates to onboarding or home based on first-launch flag |
-| Onboarding | `/onboarding` | 3-page carousel explaining the app. Shown only on first launch |
-| Home | `/home` | A card to draw from, streak and session counts, the speaking coach, all topics |
-| Category Select | `/home/category-select` | Choose category and difficulty filter before drawing |
-| Card Draw | `/home/card-draw` | A cue card that turns over to show the topic. Redraw for another |
-| Card Detail | `/home/card-detail` | The topic with its talking points and useful words |
-| Challenges | `/challenges` | Streak-based guided pathways with predefined prompts |
+| Splash | `/` | The name, while the app works out where to start |
+| Onboarding | `/onboarding` | Three steps, shown only on first launch |
+| Practice | `/home` | Today's prompt, your week, the challenge under way and the coach |
+| Card Draw | `/home/card-draw` | A random prompt with its talking points and useful words. Swipe or press for another |
+| Card Detail | `/home/card-detail` | One card, opened from a list or a past session |
 | Timer Setup | `/home/timer-setup` | Preset lengths or your own |
-| Active Practice | `/home/active-practice` | The card and its talking points, with the countdown, recording, pause and stop below |
-| Session End | `/home/session-end` | What you just did, your streak, and what to do next |
-| History | `/history` | Streak heatmap calendar + session log grouped by date |
-| Favorites | `/favorites` | Grid of bookmarked cards with quick draw |
-| My Categories | `/custom-categories` | List of user-created category decks. Create, edit, delete |
-| Settings | `/settings` | Timer defaults, text size, theme, data management |
+| Active Practice | `/home/active-practice` | The prompt and its notes, your voice as a line, the time left, and pause, record and stop |
+| Session End | `/home/session-end` | How long you spoke, your week, and what to do next |
+| Coach | `/coach` | Rehearse a real scenario or a roleplay, with your pace, fillers and pauses measured |
+| Topics | `/library/topics` | Draw from one topic, at the level you choose |
+| Saved | `/library/saved` | The cards you kept |
+| My cards | `/library/my-cards` | Your own cards, in groups you name |
+| Challenges | `/library/challenges` | A prompt a day for 7, 15 or 30 days |
+| Sessions | `/progress/sessions` | Every session by day, with its recording |
+| Calendar | `/progress/calendar` | The days you practised |
+| Coach takes | `/progress/coach-takes` | Pace and fillers over time, and every take and roleplay |
+| Settings | `/settings` | Default timer, backup, restore and deleting data |
 
 ---
 
@@ -302,14 +305,14 @@ SpeakUp uses **flutter_bloc** throughout. Every screen is driven by a dedicated 
 
 | BLoC | Responsibility |
 |------|---------------|
-| `HomeBloc` | Streak, session count, recent categories |
+| `HomeBloc` | Today's prompt, streak, time spoken on each day of the week |
 | `CategoryBloc` | Category list, difficulty filtering |
-| `CardDrawBloc` | Current card, flip state, favorite toggle |
+| `CardDrawBloc` | Current card, redraw, saved state |
 | `ChallengesBloc` | Challenge tracking, daily progression, prompt assignment |
 | `TimerBloc` | Countdown, pause/resume/stop |
 | `SessionEndBloc` | Session persistence, streak recalculation |
-| `HistoryBloc` | Session log, heatmap data |
-| `FavoritesBloc` | Favorites list, quick draw |
+| `HistoryBloc` | Session log, totals, days with practice |
+| `FavoritesBloc` | Saved cards |
 | `CustomCategoryBloc` | CRUD for user categories |
 | `SettingsBloc` | Read/write all user settings |
 | `ThemeBloc` | App-wide theme mode |
@@ -318,9 +321,9 @@ SpeakUp uses **flutter_bloc** throughout. Every screen is driven by a dedicated 
 
 ## 🧭 Navigation
 
-Navigation uses **go_router** with a `ShellRoute` wrapping the 5 main tabs (`Home`, `Favorites`, `History`, `Challenges`, `Settings`). The practice flow screens (Card Draw → Timer → Active Practice → Session End) push full-screen over the shell with no bottom nav visible.
+Navigation uses **go_router** with a `StatefulShellRoute` around four tabs: Practice, Coach, Library and Progress. Library and Progress each hold a few pages, which are routes of their own. The practice flow screens (Card Draw → Timer → Active Practice → Session End) push full-screen over the shell with no bottom nav visible.
 
-**Responsive navigation:** Bottom `NavigationBar` on mobile/tablet. Left `NavigationRail` sidebar on screens wider than 1024px.
+**Responsive navigation:** the tabs are words, along the bottom on a phone and down the left on screens wider than 768 px.
 
 ---
 
@@ -358,13 +361,13 @@ SpeakUp ships with **110+ curated topic cards** across 11 categories. Each card 
 
 ### v1.0 — MVP *(Current)*
 - [x] 110+ built-in cards across 11 categories with Mini Guide + Vocabulary
-- [x] Cue cards that flip, with difficulty filtering
+- [x] Random prompts with difficulty filtering, and a new one for each day
 - [x] Guided Challenges Pathways integrated efficiently
 - [x] Practice timer with the talking points on screen
-- [x] Session history, streak tracking, calendar heatmap
+- [x] Session history, streak tracking, calendar
 - [x] Custom categories and cards locally via ObjectBox
 - [x] Voice recording with playback
-- [x] Favorites, onboarding, dark/light/system theme
+- [x] Saved cards, onboarding, light and dark themes that follow the device
 - [x] Android, iOS, Windows, macOS and Linux supported
 
 ### v1.1 — Post-MVP

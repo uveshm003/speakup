@@ -42,7 +42,10 @@ feature/
 - **`presentation/` must not import `data/` directly.** UI talks only to its BLoC or reads `domain/` entities.
 - Single-feature widgets → that feature's `presentation/widgets/`. Widgets shared across features → `lib/core/widgets/`.
 - Use design tokens from `lib/config/theme/` (colors, spacing, radius, typography) — never hardcode Flutter colors/sizes.
-- **Look:** a ruled white cue card (`CueCard`) on a cool grey desk, in navy ink. Red is kept for speaking and recording, the card's heading rule, the selected tab and favorites. No gradients, no shadows.
+- **Look:** words are the interface. Literata (`headline*`, `display*`) sets what people say or have said; Hanken Grotesk (`title*`, `body*`, `label*`) sets the app talking about it. White paper, near-black ink, and one claret for the main action, the current tab and time spoken. The speaking page (`LivePage`) is claret in both themes.
+- No cards, chips, icon tiles, gradients or shadows. Things are set apart by space first, then by one hairline (`RuledRow`). Buttons and fields have a 10 px corner; the microphone is the only circle. Choices are words (`WordOptions`), or a `ChoiceField` when there are many.
+- Time spoken is always drawn as a line or bar as long as the time (`SpokenLine`, `WeekBars`, `DayBars`), paler when a session was cut short. State is never shown by colour alone.
+- Empty, loading and failed states are a sentence and one action (`EmptyStateWidget`, `LoadingWidget`). Deleting a session or taking a card out of Saved offers Undo.
 - New BLoC or Repository → register it in the `MultiRepositoryProvider` / `MultiBlocProvider` in `lib/config/app.dart`.
 - Most directories have a barrel file (e.g. `card_draw.dart`, `domain.dart`, `widgets.dart`) — add new public exports there.
 
@@ -51,11 +54,11 @@ feature/
 - **State management:** `flutter_bloc` everywhere. No `setState()` for business logic. Global/persistent BLoCs live in `lib/config/app.dart`; screen-scoped ones are provided locally.
 - **ObjectBox** — high-performance store for heavy entities (`TopicCard`, `PracticeSession`, `CustomCategory`). Accessed via `ObjectBoxStore`. Has a web/io conditional split (`objectbox_store_web.dart` / `objectbox_store_io.dart`).
 - **Hive** — lightweight key-value store for `UserSettings` and `ChallengeProgress`. Box names are constants in `lib/core/constants/app_constants.dart`.
-- **Startup** (`lib/main.dart` → `bootstrapDataLayer`): registers Hive adapters, opens boxes, and on non-web initializes ObjectBox + seeds the built-in deck from `assets/data/cards.json`. **ObjectBox is disabled on web** (`enableObjectBox: !kIsWeb`) — guard ObjectBox-dependent code paths accordingly. The font, Atkinson Hyperlegible Next, is bundled under `assets/fonts/`.
+- **Startup** (`lib/main.dart` → `bootstrapDataLayer`): registers Hive adapters, opens boxes, and on non-web initializes ObjectBox + seeds the built-in deck from `assets/data/cards.json`. **ObjectBox is disabled on web** (`enableObjectBox: !kIsWeb`) — guard ObjectBox-dependent code paths accordingly. Both fonts are variable and bundled under `assets/fonts/`.
 
 ## Navigation
 
-GoRouter with a `ShellRoute`/`AppShell` providing bottom nav (mobile/tablet) and a navigation rail (desktop/web > 1024px). Tabs: `/home`, `/history`, `/favorites`, `/challenges`, `/settings`. The practice flow (`timer-setup` → `active-practice` → `session-end`) and card flow (`category-select` → `card-draw` → `card-detail`) push full-screen over the shell. Routes/branches are defined in `lib/config/router/`.
+GoRouter with a `StatefulShellRoute`/`AppShell`: four word tabs along the bottom, or down the left when `AppLayout.isWide` (over 768 px). Branches: `/home` (Practice), `/coach`, `/library/{topics,saved,my-cards,challenges}` and `/progress/{sessions,calendar,coach-takes}`. The pages inside Library and Progress share a header (`LibraryHeader`, `ProgressHeader`) and switch with `context.go`. `/settings`, the practice flow (`timer-setup` → `active-practice` → `session-end`), cards and the coach's own pages push full-screen over the shell. `AppShell._refresh` reloads a tab's BLoC whenever that tab comes back into view. Routes are defined in `lib/config/router/`; draw from a topic or level with `AppRoutes.drawFrom`.
 
 ## Key Entities
 
