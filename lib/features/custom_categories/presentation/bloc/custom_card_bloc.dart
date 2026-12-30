@@ -32,22 +32,17 @@ class CustomCardBloc extends Bloc<CustomCardEvent, CustomCardState> {
         emit(state.copyWith(status: CustomCardStatus.failure, errorMessage: failure.message ?? 'Could not load cards'));
       },
       (List<TopicCard> list) async {
-        emit(state.copyWith(status: CustomCardStatus.success, cards: list, clearErrorMessage: true));
+        // A card waiting out its undo is still stored; keep it hidden.
+        final String? pending = state.pendingDeletion?.cardId;
+        final List<TopicCard> cards = list.where((TopicCard c) => c.cardId != pending).toList();
+        emit(state.copyWith(status: CustomCardStatus.success, cards: cards, clearErrorMessage: true));
       },
     );
   }
 
   Future<void> _onLoad(CardsLoadRequested event, Emitter<CustomCardState> emit) async {
     emit(state.copyWith(status: CustomCardStatus.loading, categoryId: event.categoryId, clearErrorMessage: true));
-    final result = await _cardRepository.getByCustomCategoryId(event.categoryId);
-    await result.fold(
-      (failure) async {
-        emit(state.copyWith(status: CustomCardStatus.failure, errorMessage: failure.message ?? 'Could not load cards'));
-      },
-      (List<TopicCard> list) async {
-        emit(state.copyWith(status: CustomCardStatus.success, cards: list, categoryId: event.categoryId));
-      },
-    );
+    await _reload(emit);
   }
 
   Future<void> _onCreate(CardCreateRequested event, Emitter<CustomCardState> emit) async {
@@ -80,12 +75,15 @@ class CustomCardBloc extends Bloc<CustomCardEvent, CustomCardState> {
       return;
     }
     final TopicCard card = state.cards[idx];
+    final TopicCard? previous = state.pendingDeletion;
     _deleteTimer?.cancel();
     final List<TopicCard> next = state.cards.where((TopicCard c) => c.cardId != event.cardId).toList();
     emit(state.copyWith(cards: next, pendingDeletion: card, clearErrorMessage: true));
     _deleteTimer = Timer(const Duration(seconds: 5), () {
       add(const CardDeleteCommitted());
     });
+    // Only the latest deletion can be undone, so the one before it goes through now.
+    if (previous != null) await _cardRepository.deleteCustomCard(previous.cardId);
   }
 
   void _onDeleteUndo(CardDeleteUndoRequested event, Emitter<CustomCardState> emit) {
@@ -114,14 +112,16 @@ class CustomCardBloc extends Bloc<CustomCardEvent, CustomCardState> {
         await _reload(emit);
       },
       (_) async {
-        emit(state.copyWith(clearPendingDeletion: true));
+        if (state.pendingDeletion?.cardId == card.cardId) emit(state.copyWith(clearPendingDeletion: true));
       },
     );
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _deleteTimer?.cancel();
+    final TopicCard? pending = state.pendingDeletion;
+    if (pending != null) await _cardRepository.deleteCustomCard(pending.cardId);
     return super.close();
   }
 }

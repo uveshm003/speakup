@@ -20,6 +20,7 @@ class ChallengesBloc extends Bloc<ChallengesEvent, ChallengesState> {
     on<ChallengeEnrolRequested>(_onEnrol);
     on<ChallengeDayCompleted>(_onDayComplete);
     on<ChallengeAbandoned>(_onAbandon);
+    on<ChallengeRestarted>(_onRestart);
     add(const ChallengesLoadRequested());
   }
 
@@ -27,19 +28,20 @@ class ChallengesBloc extends Bloc<ChallengesEvent, ChallengesState> {
   final CardRepository _cardRepo;
 
   Future<void> _onLoad(ChallengesLoadRequested event, Emitter<ChallengesState> emit) async {
-    emit(state.copyWith(status: ChallengesStatus.loading, clearError: true));
+    if (state.status != ChallengesStatus.success) {
+      emit(state.copyWith(status: ChallengesStatus.loading, clearError: true));
+    }
     final result = await _repo.getAllProgress();
     result.fold(
       (failure) => emit(state.copyWith(status: ChallengesStatus.failure, errorMessage: failure.message ?? 'Could not load challenges')),
-      (Map<String, ChallengeProgress> progress) => emit(state.copyWith(status: ChallengesStatus.success, progress: progress)),
+      (Map<String, ChallengeProgress> progress) => emit(state.copyWith(status: ChallengesStatus.success, progress: progress, clearError: true)),
     );
   }
 
   Future<void> _onEnrol(ChallengeEnrolRequested event, Emitter<ChallengesState> emit) async {
-    final ChallengeDef def = kBuiltInChallenges.firstWhere(
-      (ChallengeDef c) => c.id == event.challengeId,
-      orElse: () => throw Exception('Challenge not found'),
-    );
+    final int index = kBuiltInChallenges.indexWhere((ChallengeDef c) => c.id == event.challengeId);
+    if (index < 0) return;
+    final ChallengeDef def = kBuiltInChallenges[index];
 
     final cardResult = def.category != null ? await _cardRepo.getByCategory(def.category!) : await _cardRepo.getAll();
 
@@ -59,7 +61,7 @@ class ChallengesBloc extends Bloc<ChallengesEvent, ChallengesState> {
     );
 
     final result = await _repo.enrol(event.challengeId, dailyPromptIds: dailyPrompts);
-    result.fold((failure) => emit(state.copyWith(errorMessage: failure.message ?? 'Could not enrol')), (_) => add(const ChallengesLoadRequested()));
+    result.fold((failure) => emit(state.copyWith(errorMessage: failure.message ?? 'Could not join')), (_) => add(const ChallengesLoadRequested()));
   }
 
   Future<void> _onDayComplete(ChallengeDayCompleted event, Emitter<ChallengesState> emit) async {
@@ -72,6 +74,17 @@ class ChallengesBloc extends Bloc<ChallengesEvent, ChallengesState> {
 
   Future<void> _onAbandon(ChallengeAbandoned event, Emitter<ChallengesState> emit) async {
     final result = await _repo.abandon(event.challengeId);
-    result.fold((failure) => emit(state.copyWith(errorMessage: failure.message ?? 'Could not abandon')), (_) => add(const ChallengesLoadRequested()));
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.message ?? 'Could not leave the challenge')),
+      (_) => add(const ChallengesLoadRequested()),
+    );
+  }
+
+  Future<void> _onRestart(ChallengeRestarted event, Emitter<ChallengesState> emit) async {
+    final result = await _repo.abandon(event.challengeId);
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.message ?? 'Could not start again')),
+      (_) => add(ChallengeEnrolRequested(event.challengeId)),
+    );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
+
 enum HomeLoadStatus { initial, loading, success, failure }
 
 class HomeRecentSession extends Equatable {
@@ -7,6 +9,7 @@ class HomeRecentSession extends Equatable {
     required this.sessionId,
     required this.cardId,
     required this.cardTitle,
+    required this.category,
     required this.completedAt,
     required this.durationSeconds,
   });
@@ -14,11 +17,12 @@ class HomeRecentSession extends Equatable {
   final String sessionId;
   final String cardId;
   final String cardTitle;
+  final String category;
   final DateTime completedAt;
   final int durationSeconds;
 
   @override
-  List<Object?> get props => <Object?>[sessionId, cardId, cardTitle, completedAt, durationSeconds];
+  List<Object?> get props => <Object?>[sessionId, cardId, cardTitle, category, completedAt, durationSeconds];
 }
 
 class HomeState extends Equatable {
@@ -28,6 +32,8 @@ class HomeState extends Equatable {
     this.lastSessionDate,
     this.recentCategories = const <String>[],
     this.todaySessionCount = 0,
+    this.weekSessionCount = 0,
+    this.todaysCard,
     this.categoryCardCounts = const <String, int>{},
     this.customCardsCount = 0,
     this.recentSessions = const <HomeRecentSession>[],
@@ -40,6 +46,12 @@ class HomeState extends Equatable {
   final DateTime? lastSessionDate;
   final List<String> recentCategories;
   final int todaySessionCount;
+
+  /// Sessions since Monday.
+  final int weekSessionCount;
+
+  /// The card on the home screen. It changes once a day; null while the deck is empty.
+  final TopicCard? todaysCard;
   final Map<String, int> categoryCardCounts;
   final int customCardsCount;
   final List<HomeRecentSession> recentSessions;
@@ -52,6 +64,8 @@ class HomeState extends Equatable {
     DateTime? lastSessionDate,
     List<String>? recentCategories,
     int? todaySessionCount,
+    int? weekSessionCount,
+    TopicCard? todaysCard,
     Map<String, int>? categoryCardCounts,
     int? customCardsCount,
     List<HomeRecentSession>? recentSessions,
@@ -65,6 +79,8 @@ class HomeState extends Equatable {
       lastSessionDate: lastSessionDate ?? this.lastSessionDate,
       recentCategories: recentCategories ?? this.recentCategories,
       todaySessionCount: todaySessionCount ?? this.todaySessionCount,
+      weekSessionCount: weekSessionCount ?? this.weekSessionCount,
+      todaysCard: todaysCard ?? this.todaysCard,
       categoryCardCounts: categoryCardCounts ?? this.categoryCardCounts,
       customCardsCount: customCardsCount ?? this.customCardsCount,
       recentSessions: recentSessions ?? this.recentSessions,
@@ -80,6 +96,8 @@ class HomeState extends Equatable {
     lastSessionDate,
     recentCategories,
     todaySessionCount,
+    weekSessionCount,
+    todaysCard,
     categoryCardCounts,
     customCardsCount,
     recentSessions,

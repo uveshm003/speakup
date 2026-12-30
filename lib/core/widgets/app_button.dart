@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:speakup/config/theme/app_layout.dart';
-import 'package:speakup/config/theme/app_radius.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 
 enum AppButtonVariant { primary, secondary, ghost }
@@ -64,7 +63,7 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.primary => ElevatedButton(
         onPressed: effectiveOnPressed,
         style: ElevatedButton.styleFrom(
-          minimumSize: fullWidth ? const Size(double.infinity, 48) : null,
+          minimumSize: fullWidth ? const Size(double.infinity, 52) : null,
           padding: EdgeInsets.symmetric(horizontal: hPad),
         ),
         child: content,
@@ -72,27 +71,18 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.secondary => OutlinedButton(
         onPressed: effectiveOnPressed,
         style: OutlinedButton.styleFrom(
-          minimumSize: fullWidth ? const Size(double.infinity, 48) : null,
+          minimumSize: fullWidth ? const Size(double.infinity, 52) : null,
           padding: EdgeInsets.symmetric(horizontal: hPad),
-          side: BorderSide(color: theme.colorScheme.primary, width: 1.5),
-          foregroundColor: theme.colorScheme.primary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.full)),
         ),
-        child: DefaultTextStyle.merge(
-          style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
-          child: content,
-        ),
+        child: content,
       ),
       AppButtonVariant.ghost => TextButton(
         onPressed: effectiveOnPressed,
         style: TextButton.styleFrom(
-          minimumSize: fullWidth ? const Size(double.infinity, 48) : null,
+          minimumSize: fullWidth ? const Size(double.infinity, 52) : null,
           padding: EdgeInsets.symmetric(horizontal: hPad),
         ),
-        child: DefaultTextStyle.merge(
-          style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
-          child: content,
-        ),
+        child: content,
       ),
     };
 

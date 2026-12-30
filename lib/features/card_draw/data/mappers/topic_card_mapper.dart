@@ -10,7 +10,8 @@ TopicCard topicCardFromEntity(TopicCardEntity e) {
   return TopicCard(
     cardId: e.cardId,
     title: e.title,
-    category: e.category,
+    // A renamed category takes its cards with it.
+    category: e.customCategory.target?.name ?? e.category,
     difficulty: difficultyFromRaw(e.difficultyRaw),
     guide: List<String>.from(jsonDecode(e.guideJson) as List<dynamic>),
     vocabBoost: _parseVocab(e.vocabJson),

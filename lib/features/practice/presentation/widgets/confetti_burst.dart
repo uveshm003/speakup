@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Simple radial particle burst (~1.5s) for celebration screens.
+import 'package:speakup/config/theme/speakup_theme_extension.dart';
+
+/// Scraps of card thrown up once when a session is finished (about a second and a half).
 class ConfettiBurst extends StatefulWidget {
   const ConfettiBurst({super.key});
 
@@ -21,63 +23,48 @@ class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        return SizedBox(
-          height: 200,
-          width: constraints.maxWidth,
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (BuildContext context, Widget? child) {
-              return CustomPaint(painter: _ConfettiPainter(progress: _controller.value));
-            },
+    final SpeakUpThemeTokens tokens = SpeakUpThemeTokens.of(context);
+    return SizedBox(
+      height: 200,
+      width: double.infinity,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (BuildContext context, Widget? child) => CustomPaint(
+          painter: _ConfettiPainter(
+            progress: _controller.value,
+            colors: <Color>[tokens.margin, tokens.rule, Theme.of(context).colorScheme.onSurface],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
 class _ConfettiPainter extends CustomPainter {
-  _ConfettiPainter({required this.progress});
+  _ConfettiPainter({required this.progress, required this.colors});
 
   final double progress;
+  final List<Color> colors;
 
-  static const List<Color> _colors = <Color>[
-    Color(0xFF00352C), // brand primary
-    Color(0xFF62DBC4), // brand mint
-    Color(0xFFF59E0B), // amber
-    Color(0xFF22C55E), // green
-    Color(0xFFEF4444), // red
-    Color(0xFF3B82F6), // blue
-    Color(0xFFEC4899), // pink
-    Color(0xFF14B8A6), // teal
-  ];
-
-  static const int _kDots = 30;
+  static const int _pieces = 24;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Offset c = Offset(size.width / 2, size.height * 0.55);
-    final double maxR = size.width * 0.42;
-    for (int i = 0; i < _kDots; i++) {
-      final double angle = (i / _kDots) * math.pi * 2 + 0.15;
-      final double r = maxR * Curves.easeOut.transform(progress);
-      final Offset p = c + Offset(math.cos(angle), math.sin(angle)) * r;
-      final double fade = (1 - progress).clamp(0.0, 1.0);
-      final Color color = _colors[i % _colors.length].withValues(alpha: fade);
-      final Paint paint = Paint()..color = color;
-      if (i.isEven) {
-        canvas.drawCircle(p, 4 + progress * 2, paint);
-      } else {
-        final double w = 8 + progress * 2;
-        canvas.drawRRect(RRect.fromRectXY(Rect.fromCenter(center: p, width: w, height: w * 0.5), 2, 2), paint);
-      }
+    final Offset centre = Offset(size.width / 2, size.height * 0.55);
+    final double reach = math.min(size.width, 520) * 0.42 * Curves.easeOut.transform(progress);
+    final double fade = (1 - progress).clamp(0.0, 1.0);
+    for (int i = 0; i < _pieces; i++) {
+      final double angle = i / _pieces * math.pi * 2 + 0.15;
+      final Offset at = centre + Offset(math.cos(angle), math.sin(angle)) * reach * (0.7 + (i % 4) * 0.1);
+      canvas
+        ..save()
+        ..translate(at.dx, at.dy)
+        ..rotate(angle + progress * 2)
+        ..drawRect(Rect.fromCenter(center: Offset.zero, width: 10, height: 6), Paint()..color = colors[i % colors.length].withValues(alpha: fade))
+        ..restore();
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) {
-    return oldDelegate.progress != progress;
-  }
+  bool shouldRepaint(_ConfettiPainter old) => old.progress != progress;
 }

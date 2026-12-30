@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 
 import 'package:speakup/features/card_draw/domain/entities/difficulty.dart';
 
@@ -27,8 +26,7 @@ class CategoryListItem extends Equatable {
   const CategoryListItem({
     required this.key,
     required this.displayName,
-    required this.emoji,
-    required this.accentColor,
+    this.emoji,
     required this.isCustom,
     required this.filteredCount,
     required this.beginnerCount,
@@ -38,8 +36,9 @@ class CategoryListItem extends Equatable {
 
   final String key;
   final String displayName;
-  final String emoji;
-  final Color accentColor;
+
+  /// Picked by the owner of a custom category; null for the built-in ones.
+  final String? emoji;
   final bool isCustom;
   final int filteredCount;
   final int beginnerCount;
@@ -47,17 +46,7 @@ class CategoryListItem extends Equatable {
   final int advancedCount;
 
   @override
-  List<Object?> get props => <Object?>[
-    key,
-    displayName,
-    emoji,
-    accentColor,
-    isCustom,
-    filteredCount,
-    beginnerCount,
-    intermediateCount,
-    advancedCount,
-  ];
+  List<Object?> get props => <Object?>[key, displayName, emoji, isCustom, filteredCount, beginnerCount, intermediateCount, advancedCount];
 }
 
 class CategoryState extends Equatable {

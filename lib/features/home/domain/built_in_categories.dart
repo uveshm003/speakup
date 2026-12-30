@@ -1,27 +1,25 @@
-import 'package:flutter/material.dart';
-
 /// Built-in deck categories (names must match [assets/data/cards.json]).
+///
+/// Their icons and colours are in `core/widgets/category_glyph.dart`.
 class BuiltInCategoryDef {
-  const BuiltInCategoryDef({required this.name, required this.emoji, required this.accentColor});
+  const BuiltInCategoryDef({required this.name});
 
   final String name;
-  final String emoji;
-  final Color accentColor;
 }
 
 /// Ordered list for browse grid and category selection.
 const List<BuiltInCategoryDef> kBuiltInBrowseCategories = <BuiltInCategoryDef>[
-  BuiltInCategoryDef(name: 'Opinion & Debate', emoji: '💬', accentColor: Color(0xFF047857)),
-  BuiltInCategoryDef(name: 'Current Affairs', emoji: '📰', accentColor: Color(0xFF2563EB)),
-  BuiltInCategoryDef(name: 'Personal Growth', emoji: '🌱', accentColor: Color(0xFF16A34A)),
-  BuiltInCategoryDef(name: 'Technology', emoji: '💻', accentColor: Color(0xFF0891B2)),
-  BuiltInCategoryDef(name: 'Culture & Society', emoji: '🌍', accentColor: Color(0xFFEA580C)),
-  BuiltInCategoryDef(name: 'Business & Work', emoji: '💼', accentColor: Color(0xFF475569)),
-  BuiltInCategoryDef(name: 'Storytelling & Personal', emoji: '📖', accentColor: Color(0xFFDB2777)),
-  BuiltInCategoryDef(name: 'Big Questions', emoji: '🤔', accentColor: Color(0xFF7C3AED)),
-  BuiltInCategoryDef(name: 'Health & Lifestyle', emoji: '🧘', accentColor: Color(0xFF14B8A6)),
-  BuiltInCategoryDef(name: 'Relationships & People', emoji: '🤝', accentColor: Color(0xFFE11D48)),
-  BuiltInCategoryDef(name: 'Imagine & What If', emoji: '✨', accentColor: Color(0xFFF59E0B)),
+  BuiltInCategoryDef(name: 'Opinion & Debate'),
+  BuiltInCategoryDef(name: 'Current Affairs'),
+  BuiltInCategoryDef(name: 'Personal Growth'),
+  BuiltInCategoryDef(name: 'Technology'),
+  BuiltInCategoryDef(name: 'Culture & Society'),
+  BuiltInCategoryDef(name: 'Business & Work'),
+  BuiltInCategoryDef(name: 'Storytelling & Personal'),
+  BuiltInCategoryDef(name: 'Big Questions'),
+  BuiltInCategoryDef(name: 'Health & Lifestyle'),
+  BuiltInCategoryDef(name: 'Relationships & People'),
+  BuiltInCategoryDef(name: 'Imagine & What If'),
 ];
 
 /// Sentinel for the home grid "My Categories" tile (not a JSON category name).

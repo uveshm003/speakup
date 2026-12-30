@@ -39,7 +39,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<Either<Failure, void>> saveSettings(UserSettings settings) async {
     try {
-      _box.put(AppConstants.hiveUserSettingsKey, userSettingsHiveFromDomain(settings));
+      await _box.put(AppConstants.hiveUserSettingsKey, userSettingsHiveFromDomain(settings));
       return const Right<Failure, void>(null);
     } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
@@ -55,7 +55,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         final int streak = StreakCalculator.fromSessionTimes(times);
         final DateTime? last = StreakCalculator.mostRecentSessionTime(times);
         final UserSettings current = _readOrCreateHive().toDomain();
-        final UserSettings updated = current.copyWith(currentStreak: streak, lastSessionDate: last);
+        final UserSettings updated = current.copyWith(currentStreak: streak, lastSessionDate: last, clearLastSessionDate: last == null);
         return saveSettings(updated);
       });
     } catch (e) {

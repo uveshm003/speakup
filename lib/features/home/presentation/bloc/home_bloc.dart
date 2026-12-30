@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:bloc/bloc.dart';
 
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
@@ -26,7 +28,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final SettingsRepository _settingsRepository;
 
   Future<void> _onLoadRequested(HomeLoadRequested event, Emitter<HomeState> emit) async {
-    emit(state.copyWith(status: HomeLoadStatus.loading, clearErrorMessage: true));
+    // A refresh keeps the current content on screen; only the first load shows a placeholder.
+    if (state.status != HomeLoadStatus.success) {
+      emit(state.copyWith(status: HomeLoadStatus.loading, clearErrorMessage: true));
+    }
 
     await _settingsRepository.updateStreak();
 
@@ -51,7 +56,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     final DateTime now = DateTime.now();
     final DateTime startOfDay = DateTime(now.year, now.month, now.day);
-    final DateTime endOfDay = startOfDay.add(const Duration(days: 1));
+    final DateTime endOfDay = DateTime(now.year, now.month, now.day + 1);
+    final DateTime startOfWeek = DateTime(now.year, now.month, now.day - (now.weekday - DateTime.monday));
+    final int weekCount = sessions.where((PracticeSession s) => !s.completedAt.isBefore(startOfWeek)).length;
     final int todayCount = sessions.where((PracticeSession s) => !s.completedAt.isBefore(startOfDay) && s.completedAt.isBefore(endOfDay)).length;
 
     final Set<String> seen = <String>{};
@@ -79,6 +86,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
             sessionId: s.sessionId,
             cardId: s.cardId,
             cardTitle: s.cardTitle,
+            category: s.category,
             completedAt: s.completedAt,
             durationSeconds: s.durationSeconds,
           ),
@@ -92,12 +100,23 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         lastSessionDate: settings.lastSessionDate,
         recentCategories: recentCategories,
         todaySessionCount: todayCount,
+        weekSessionCount: weekCount,
+        todaysCard: cardOfTheDay(cards, now),
         categoryCardCounts: counts,
         customCardsCount: customCount,
         recentSessions: recent,
         clearErrorMessage: true,
       ),
     );
+  }
+
+  /// Walks through the built-in deck in a fixed shuffled order, one card per calendar day.
+  static TopicCard? cardOfTheDay(List<TopicCard> cards, DateTime now) {
+    final List<TopicCard> deck = cards.where((TopicCard c) => !c.isCustom).toList()..sort((TopicCard a, TopicCard b) => a.cardId.compareTo(b.cardId));
+    if (deck.isEmpty) return null;
+    deck.shuffle(Random(7));
+    final int day = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(2024)).inDays;
+    return deck[day % deck.length];
   }
 
   void _onQuickDrawRequested(HomeQuickDrawRequested event, Emitter<HomeState> emit) {

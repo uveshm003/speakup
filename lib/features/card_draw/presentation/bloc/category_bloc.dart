@@ -1,5 +1,4 @@
 import 'package:bloc/bloc.dart';
-import 'package:flutter/material.dart';
 
 import 'package:speakup/features/card_draw/domain/entities/difficulty.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
@@ -28,11 +27,6 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
 
   List<TopicCard> _cards = <TopicCard>[];
   List<CustomCategory> _customCats = <CustomCategory>[];
-
-  Color _accentForCustom(String categoryId) {
-    final int h = categoryId.hashCode.abs() % 360;
-    return HSLColor.fromAHSL(1, h.toDouble(), 0.42, 0.52).toColor();
-  }
 
   bool _isValidSelection(String key) {
     if (key.startsWith('custom:')) {
@@ -84,8 +78,6 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
         CategoryListItem(
           key: def.name,
           displayName: def.name,
-          emoji: def.emoji,
-          accentColor: def.accentColor,
           isCustom: false,
           filteredCount: filtered.length,
           beginnerCount: br.b,
@@ -105,7 +97,6 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
           key: key,
           displayName: cc.name,
           emoji: cc.iconEmoji,
-          accentColor: _accentForCustom(cc.categoryId),
           isCustom: true,
           filteredCount: filtered.length,
           beginnerCount: br.b,

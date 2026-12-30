@@ -48,11 +48,14 @@ class CustomCategoryBloc extends Bloc<CustomCategoryEvent, CustomCategoryState> 
     final result = await _categoryRepository.getAll();
     await result.fold(
       (failure) async {
-        emit(state.copyWith(status: CustomCategoryStatus.failure, errorMessage: failure.message ?? 'Could not load categories'));
+        emit(state.copyWith(status: CustomCategoryStatus.failure, errorMessage: failure.message ?? 'Could not load your cards'));
       },
       (List<CustomCategory> list) async {
         final Map<String, int> counts = await _cardCountsByCategory();
-        emit(state.copyWith(status: CustomCategoryStatus.success, categories: list, cardCounts: counts));
+        // A group waiting out its undo is still stored; keep it hidden.
+        final String? pending = state.pendingDeletion?.categoryId;
+        final List<CustomCategory> shown = list.where((CustomCategory c) => c.categoryId != pending).toList();
+        emit(state.copyWith(status: CustomCategoryStatus.success, categories: shown, cardCounts: counts));
       },
     );
   }
@@ -62,6 +65,7 @@ class CustomCategoryBloc extends Bloc<CustomCategoryEvent, CustomCategoryState> 
     if (trimmed.isEmpty) {
       return;
     }
+    emit(state.copyWith(clearErrorMessage: true));
     final CustomCategory cat = CustomCategory(
       categoryId: 'cc_${DateTime.now().microsecondsSinceEpoch}',
       name: trimmed.length > 30 ? trimmed.substring(0, 30) : trimmed,
@@ -71,7 +75,7 @@ class CustomCategoryBloc extends Bloc<CustomCategoryEvent, CustomCategoryState> 
     final result = await _categoryRepository.create(cat);
     await result.fold(
       (failure) async {
-        emit(state.copyWith(errorMessage: failure.message ?? 'Could not create category'));
+        emit(state.copyWith(errorMessage: failure.message ?? 'Could not create the group'));
       },
       (CustomCategory created) async {
         final List<CustomCategory> next = List<CustomCategory>.from(state.categories)..insert(0, created);
@@ -84,10 +88,11 @@ class CustomCategoryBloc extends Bloc<CustomCategoryEvent, CustomCategoryState> 
   }
 
   Future<void> _onUpdate(CategoryUpdateRequested event, Emitter<CustomCategoryState> emit) async {
+    emit(state.copyWith(clearErrorMessage: true));
     final result = await _categoryRepository.update(event.category);
     await result.fold(
       (failure) async {
-        emit(state.copyWith(errorMessage: failure.message ?? 'Could not update category'));
+        emit(state.copyWith(errorMessage: failure.message ?? 'Could not save the group'));
       },
       (CustomCategory updated) async {
         final List<CustomCategory> next = state.categories.map((CustomCategory c) => c.categoryId == updated.categoryId ? updated : c).toList();
@@ -103,12 +108,15 @@ class CustomCategoryBloc extends Bloc<CustomCategoryEvent, CustomCategoryState> 
       return;
     }
     final CustomCategory cat = state.categories[idx];
+    final CustomCategory? previous = state.pendingDeletion;
     _deleteTimer?.cancel();
     final List<CustomCategory> next = state.categories.where((CustomCategory c) => c.categoryId != event.categoryId).toList();
     emit(state.copyWith(categories: next, pendingDeletion: cat, clearErrorMessage: true));
     _deleteTimer = Timer(const Duration(seconds: 5), () {
       add(const CategoryDeleteCommitted());
     });
+    // Only the latest deletion can be undone, so the one before it goes through now.
+    if (previous != null) await _categoryRepository.delete(previous.categoryId);
   }
 
   void _onDeleteUndo(CategoryDeleteUndoRequested event, Emitter<CustomCategoryState> emit) {
@@ -133,7 +141,7 @@ class CustomCategoryBloc extends Bloc<CustomCategoryEvent, CustomCategoryState> 
     final result = await _categoryRepository.delete(cat.categoryId);
     await result.fold(
       (failure) async {
-        emit(state.copyWith(errorMessage: failure.message ?? 'Could not delete category', clearPendingDeletion: true));
+        emit(state.copyWith(errorMessage: failure.message ?? 'Could not delete the group', clearPendingDeletion: true));
         final Either<Failure, List<CustomCategory>> reload = await _categoryRepository.getAll();
         final Map<String, int> counts = await _cardCountsByCategory();
         reload.fold((_) {}, (List<CustomCategory> list) {
@@ -142,14 +150,16 @@ class CustomCategoryBloc extends Bloc<CustomCategoryEvent, CustomCategoryState> 
       },
       (_) async {
         final Map<String, int> counts = await _cardCountsByCategory();
-        emit(state.copyWith(clearPendingDeletion: true, cardCounts: counts));
+        emit(state.copyWith(clearPendingDeletion: state.pendingDeletion?.categoryId == cat.categoryId, cardCounts: counts));
       },
     );
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _deleteTimer?.cancel();
+    final CustomCategory? pending = state.pendingDeletion;
+    if (pending != null) await _categoryRepository.delete(pending.categoryId);
     return super.close();
   }
 }

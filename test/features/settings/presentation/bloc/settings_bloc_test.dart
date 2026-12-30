@@ -94,19 +94,37 @@ void main() {
       build: () {
         when(() => mockSessionRepository.clearAllSessions()).thenAnswer((Invocation _) async => const Right<Failure, void>(null));
         when(() => mockSettingsRepository.updateStreak()).thenAnswer((Invocation _) async => const Right<Failure, void>(null));
-        when(() => mockSettingsRepository.getSettings()).thenAnswer((Invocation _) async => const Right<Failure, UserSettings>(UserSettings()));
+        int reads = 0;
+        when(
+          () => mockSettingsRepository.getSettings(),
+        ).thenAnswer((Invocation _) async => Right<Failure, UserSettings>(UserSettings(currentStreak: reads++ == 0 ? 4 : 0)));
         return buildBloc();
       },
       skip: 2,
       act: (SettingsBloc bloc) => bloc.add(const SessionHistoryClearRequested()),
-      expect: () => <SettingsState>[
-        const SettingsState(status: SettingsStatus.loading, settings: UserSettings()),
-        const SettingsState(status: SettingsStatus.success, settings: UserSettings()),
-      ],
+      // Reloads in place, without going back to the loading placeholder.
+      expect: () => <SettingsState>[const SettingsState(status: SettingsStatus.success, settings: UserSettings())],
       verify: (SettingsBloc bloc) {
         verify(() => mockSessionRepository.clearAllSessions()).called(1);
         verify(() => mockSettingsRepository.updateStreak()).called(1);
         verify(() => mockHistoryBloc.add(const HistoryLoadRequested())).called(1);
+      },
+    );
+
+    blocTest<SettingsBloc, SettingsState>(
+      'saving the default timer keeps a streak that was written after settings were loaded',
+      build: () {
+        int reads = 0;
+        when(
+          () => mockSettingsRepository.getSettings(),
+        ).thenAnswer((Invocation _) async => Right<Failure, UserSettings>(UserSettings(currentStreak: reads++ == 0 ? 1 : 2)));
+        when(() => mockSettingsRepository.saveSettings(any())).thenAnswer((Invocation _) async => const Right<Failure, void>(null));
+        return buildBloc();
+      },
+      skip: 2,
+      act: (SettingsBloc bloc) => bloc.add(const DefaultTimerChanged(45)),
+      verify: (SettingsBloc bloc) {
+        verify(() => mockSettingsRepository.saveSettings(const UserSettings(currentStreak: 2, defaultTimerSeconds: 45))).called(1);
       },
     );
   });

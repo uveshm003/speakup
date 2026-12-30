@@ -93,6 +93,11 @@ class CardDrawBloc extends Bloc<CardDrawEvent, CardDrawState> {
     if (pool.isEmpty) {
       return null;
     }
+    // Drawing the card already on screen looks like the button did nothing.
+    final String? current = state.currentCard?.cardId;
+    if (pool.length > 1) {
+      pool = pool.where((TopicCard c) => c.cardId != current).toList();
+    }
     return pool[_random.nextInt(pool.length)];
   }
 

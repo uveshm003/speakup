@@ -41,29 +41,30 @@ void main() {
       await tester.pumpWidget(buildInjectableWidget(child: const SettingsScreen()));
 
       expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Default Timer'), findsOneWidget);
-      expect(find.text('Delete All Data'), findsOneWidget);
-      expect(find.text('App Version'), findsOneWidget);
-      expect(find.text('Privacy Policy'), findsOneWidget);
-      expect(find.text('Rate the App'), findsOneWidget);
+      expect(find.text('Default timer'), findsOneWidget);
+      expect(find.text('Delete all data'), findsOneWidget);
+      expect(find.text('Version'), findsOneWidget);
+      expect(find.text('Privacy'), findsOneWidget);
+      expect(find.text('Licences'), findsOneWidget);
     });
 
-    testWidgets('taps Delete All Data triggers a confirm dialog', (WidgetTester tester) async {
+    testWidgets('taps Delete all data triggers a confirm dialog', (WidgetTester tester) async {
       when(() => mockSettingsBloc.state).thenReturn(const SettingsState(status: SettingsStatus.success, settings: UserSettings()));
 
       await tester.pumpWidget(buildInjectableWidget(child: const SettingsScreen()));
 
-      await tester.tap(find.text('Delete All Data'));
+      await tester.scrollUntilVisible(find.text('Delete all data'), 100);
+      await tester.tap(find.text('Delete all data'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Delete All Data?'), findsOneWidget);
+      expect(find.text('Delete all data?'), findsOneWidget);
 
       // The confirm button is gated behind typing DELETE.
       await tester.enterText(find.byType(TextField), 'DELETE');
       await tester.pumpAndSettle();
 
       // Confirm the destructive action.
-      await tester.tap(find.text('Delete Everything'));
+      await tester.tap(find.text('Delete everything'));
       await tester.pumpAndSettle();
 
       verify(() => mockSettingsBloc.add(const DatabaseDeleteRequested())).called(1);

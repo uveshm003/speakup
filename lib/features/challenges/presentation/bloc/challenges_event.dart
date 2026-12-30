@@ -32,3 +32,11 @@ final class ChallengeAbandoned extends ChallengesEvent {
   @override
   List<Object?> get props => <Object?>[challengeId];
 }
+
+/// Forgets the old attempt and enrols again from today.
+final class ChallengeRestarted extends ChallengesEvent {
+  const ChallengeRestarted(this.challengeId);
+  final String challengeId;
+  @override
+  List<Object?> get props => <Object?>[challengeId];
+}

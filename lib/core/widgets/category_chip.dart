@@ -21,11 +21,8 @@ class CategoryChip extends StatelessWidget {
       selected: selected,
       onSelected: onSelected,
       showCheckmark: false,
-      avatar: Icon(icon, size: wide ? 20 : 18, color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant),
-      label: Text(
-        label,
-        style: theme.textTheme.labelLarge?.copyWith(fontSize: (13 * AppLayout.textScale(context)), fontWeight: FontWeight.w600, letterSpacing: 0.2),
-      ),
+      avatar: Icon(icon, size: wide ? 20 : 18, color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant),
+      label: Text(label),
       labelPadding: EdgeInsets.symmetric(horizontal: wide ? AppSpacing.sm : AppSpacing.xs),
       padding: EdgeInsets.symmetric(horizontal: wide ? AppSpacing.md : AppSpacing.sm, vertical: AppSpacing.xs),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

@@ -3,11 +3,8 @@ import 'package:speakup/config/theme/speakup_theme_extension.dart';
 
 import '../../domain/entities/speech_metrics.dart';
 
-/// The theme's tokens. The light theme does not register them, so fall back to the set for the current brightness.
-SpeakUpThemeTokens coachTokens(BuildContext context) {
-  final ThemeData theme = Theme.of(context);
-  return theme.extension<SpeakUpThemeTokens>() ?? (theme.brightness == Brightness.dark ? SpeakUpThemeTokens.dark : SpeakUpThemeTokens.light);
-}
+/// The theme's tokens.
+SpeakUpThemeTokens coachTokens(BuildContext context) => SpeakUpThemeTokens.of(context);
 
 Color bandColor(BuildContext context, MetricBand band) {
   final SpeakUpThemeTokens t = coachTokens(context);

@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:fpdart/fpdart.dart';
 
 import 'package:speakup/core/errors/failures.dart';
+import 'package:speakup/core/services/recording_service.dart';
 import 'package:speakup/features/practice/data/mappers/practice_session_mapper.dart';
 import 'package:speakup/features/practice/data/models/practice_session_entity.dart';
 import 'package:speakup/features/practice/domain/entities/practice_session.dart';
@@ -55,7 +54,9 @@ class SessionRepositoryImpl implements SessionRepository {
   @override
   Future<Either<Failure, void>> clearAllSessions() async {
     try {
+      final List<String> recordings = _box.getAll().map((PracticeSessionEntity e) => e.recordingPath).nonNulls.toList();
       _box.removeAll();
+      await Future.wait(recordings.map(RecordingService.deleteRecordingFile));
       return const Right<Failure, void>(null);
     } catch (e) {
       return Left<Failure, void>(CacheFailure(e.toString()));
@@ -74,16 +75,7 @@ class SessionRepositoryImpl implements SessionRepository {
         // Delete the associated recording file if one exists
         final String? recordingPath = e.recordingPath;
         _box.remove(e.id);
-        if (recordingPath != null) {
-          try {
-            final File file = File(recordingPath);
-            if (await file.exists()) {
-              await file.delete();
-            }
-          } catch (_) {
-            // Silently ignore file deletion failures — DB record is already gone
-          }
-        }
+        if (recordingPath != null) await RecordingService.deleteRecordingFile(recordingPath);
         return const Right<Failure, void>(null);
       } finally {
         q.close();

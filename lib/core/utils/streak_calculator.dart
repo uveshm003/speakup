@@ -20,7 +20,7 @@ abstract final class StreakCalculator {
     final DateTime mostRecent = sorted.first;
 
     final DateTime today = _dateOnly(now ?? DateTime.now());
-    final DateTime yesterday = today.subtract(const Duration(days: 1));
+    final DateTime yesterday = _previousDay(today);
     if (mostRecent != today && mostRecent != yesterday) {
       return 0;
     }
@@ -29,7 +29,7 @@ abstract final class StreakCalculator {
     DateTime cursor = mostRecent;
     while (days.contains(cursor)) {
       streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = _previousDay(cursor);
     }
     return streak;
   }
@@ -40,6 +40,9 @@ abstract final class StreakCalculator {
     }
     return completedAts.reduce((DateTime a, DateTime b) => a.isAfter(b) ? a : b);
   }
+
+  /// Steps by calendar day: a day can be 23 or 25 hours long when the clocks change.
+  static DateTime _previousDay(DateTime d) => DateTime(d.year, d.month, d.day - 1);
 
   static DateTime _dateOnly(DateTime d) {
     return DateTime(d.year, d.month, d.day);

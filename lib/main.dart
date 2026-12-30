@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:speakup/config/app.dart';
+import 'package:speakup/config/startup_failed_app.dart';
 import 'package:speakup/core/ai/ai_services.dart';
 import 'package:speakup/core/bootstrap/data_bootstrap.dart';
 import 'package:speakup/core/utils/app_bloc_observer.dart';
@@ -27,15 +28,29 @@ Future<void> main() async {
     return true;
   };
 
-  await Hive.initFlutter();
-  await bootstrapDataLayer(enableObjectBox: !kIsWeb);
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(<String>['Silero VAD'], await rootBundle.loadString('assets/coach/models/LICENSE-silero-vad.txt'));
+    yield LicenseEntryWithLineBreaks(<String>[
+      'Atkinson Hyperlegible Next',
+    ], await rootBundle.loadString('assets/fonts/OFL-AtkinsonHyperlegibleNext.txt'));
   });
-  // Starts the AI layer (device check, downloaded models, cloud) without holding up the first frame.
-  unawaited(AiServices.shared);
   if (kDebugMode) {
     Bloc.observer = AppBlocObserver();
   }
+  await _start();
+}
+
+/// Opens storage and shows the app, or a page that can try again when storage will not open.
+Future<void> _start() async {
+  try {
+    await Hive.initFlutter();
+    await bootstrapDataLayer(enableObjectBox: !kIsWeb);
+  } catch (error, stack) {
+    if (kDebugMode) debugPrint('Startup failed: $error\n$stack');
+    runApp(const StartupFailedApp(onRetry: _start));
+    return;
+  }
+  // Starts the AI layer (device check, downloaded models, cloud) without holding up the first frame.
+  unawaited(AiServices.shared);
   runApp(const SpeakUpApp());
 }

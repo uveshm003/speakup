@@ -95,10 +95,7 @@ void main() {
       'honours a custom:<id> category filter',
       build: () {
         when(() => repository.getAll()).thenAnswer(
-          (_) async => Right<Failure, List<TopicCard>>(<TopicCard>[
-            _card('builtin'),
-            _card('mine', isCustom: true, customCategoryId: 'cat1'),
-          ]),
+          (_) async => Right<Failure, List<TopicCard>>(<TopicCard>[_card('builtin'), _card('mine', isCustom: true, customCategoryId: 'cat1')]),
         );
         return buildBloc();
       },
@@ -126,9 +123,7 @@ void main() {
         bloc.add(const CardFavoriteToggled('a'));
       },
       skip: 2,
-      expect: () => <Matcher>[
-        isA<CardDrawState>().having((CardDrawState s) => s.isFavorite, 'isFavorite', true),
-      ],
+      expect: () => <Matcher>[isA<CardDrawState>().having((CardDrawState s) => s.isFavorite, 'isFavorite', true)],
     );
 
     blocTest<CardDrawBloc, CardDrawState>(

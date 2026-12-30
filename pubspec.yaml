@@ -73,12 +73,12 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/icon/speakup_icon.png"
-  adaptive_icon_background: "#008E72"
+  adaptive_icon_background: "#16203A"
   adaptive_icon_foreground: "assets/icon/speakup_icon_fg.png"
   web:
     generate: true
-    background_color: "#008E72"
-    theme_color: "#008E72"
+    background_color: "#16203A"
+    theme_color: "#16203A"
   macos:
     generate: true
   windows:
@@ -92,43 +92,19 @@ flutter:
     - assets/data/cards.json
     - assets/coach/packs/
     - assets/coach/models/
-    - assets/images/
+    - assets/fonts/OFL-AtkinsonHyperlegibleNext.txt
 
   fonts:
-    - family: Inter
+    # Atkinson Hyperlegible Next (SIL OFL 1.1, licence in assets/fonts/). One family for the whole app.
+    - family: Atkinson Hyperlegible Next
       fonts:
-        - asset: assets/fonts/Inter-400.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Inter-500.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Inter-600.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Inter-700.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf
           weight: 700
-
-    - family: Plus Jakarta Sans
-      fonts:
-        - asset: assets/fonts/PlusJakartaSans-400.ttf
-          weight: 400
-        - asset: assets/fonts/PlusJakartaSans-500.ttf
-          weight: 500
-        - asset: assets/fonts/PlusJakartaSans-600.ttf
-          weight: 600
-        - asset: assets/fonts/PlusJakartaSans-700.ttf
-          weight: 700
-        - asset: assets/fonts/PlusJakartaSans-800.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-ExtraBold.ttf
           weight: 800
-
-    - family: Newsreader
-      fonts:
-        - asset: assets/fonts/Newsreader-400-normal.ttf
-          weight: 400
-        - asset: assets/fonts/Newsreader-500-normal.ttf
-          weight: 500
-        - asset: assets/fonts/Newsreader-600-normal.ttf
-          weight: 600
-        - asset: assets/fonts/Newsreader-700-normal.ttf
-          weight: 700
-        - asset: assets/fonts/Newsreader-400-italic.ttf
-          weight: 400
-          style: italic

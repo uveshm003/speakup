@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:speakup/core/constants/app_constants.dart';
 import 'package:speakup/core/errors/failures.dart';
+import 'package:speakup/core/services/recording_service.dart';
 import 'package:speakup/features/card_draw/data/models/topic_card_entity.dart';
 import 'package:speakup/features/practice/data/models/practice_session_entity.dart';
 import 'package:speakup/features/settings/data/models/user_settings_hive.dart';
@@ -19,9 +20,12 @@ import 'package:speakup/objectbox.g.dart';
 /// Works with the ObjectBox [Store] (cards, categories, sessions) plus the
 /// Hive settings box.
 class DbManagementService {
-  const DbManagementService({required this.store});
+  const DbManagementService({required this.store, required this.reseedDeck});
 
   final Store store;
+
+  /// Puts the cards that come with the app back after a wipe.
+  final Future<void> Function() reseedDeck;
 
   // ── Private helpers ───────────────────────────────────────────────────────
 
@@ -69,6 +73,10 @@ class DbManagementService {
       'exportedAt': DateTime.now().toIso8601String(),
       'customCards': customCards.map(_cardToMap).toList(),
       'categories': categories.map(_categoryToMap).toList(),
+      'favoriteCardIds': <String>[
+        for (final TopicCardEntity c in _cardBox.getAll())
+          if (c.isFavorite) c.cardId,
+      ],
       'sessions': sessions.map(_sessionToMap).toList(),
       'settings': settings != null
           ? <String, dynamic>{
@@ -90,7 +98,7 @@ class DbManagementService {
       final String raw = await File(filePath).readAsString();
       final dynamic decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) {
-        return const Left<Failure, void>(CacheFailure('Invalid backup file'));
+        return const Left<Failure, void>(CacheFailure('That file is not a SpeakUp backup'));
       }
       final Map<String, dynamic> payload = decoded;
       final int version = (payload['version'] as int?) ?? 0;
@@ -110,13 +118,20 @@ class DbManagementService {
         _upsertCard(c as Map<String, dynamic>);
       }
 
-      // 3. Restore sessions
+      // 3. Restore favorites among the built-in cards (older backups have none)
+      final Set<dynamic> favorites = <dynamic>{...?(payload['favoriteCardIds'] as List<dynamic>?)};
+      _cardBox.putMany(<TopicCardEntity>[
+        for (final TopicCardEntity c in _cardBox.getAll())
+          if (!c.isFavorite && favorites.contains(c.cardId)) c..isFavorite = true,
+      ]);
+
+      // 4. Restore sessions
       final List<dynamic> sessions = (payload['sessions'] as List<dynamic>?) ?? [];
       for (final dynamic s in sessions) {
         _upsertSession(s as Map<String, dynamic>);
       }
 
-      // 4. Restore settings (optional — only safe fields)
+      // 5. Restore settings (optional — only safe fields)
       final dynamic settingsMap = payload['settings'];
       if (settingsMap is Map<String, dynamic>) {
         final UserSettingsHive existing = _settingsBox.get(AppConstants.hiveUserSettingsKey) ?? UserSettingsHive();
@@ -125,6 +140,8 @@ class DbManagementService {
       }
 
       return const Right<Failure, void>(null);
+    } on FormatException {
+      return const Left<Failure, void>(CacheFailure('That file is not a SpeakUp backup'));
     } catch (e) {
       return Left<Failure, void>(CacheFailure('Restore failed: $e'));
     }
@@ -183,6 +200,8 @@ class DbManagementService {
           }
         }
       } else {
+        existing.title = m['title'] as String? ?? existing.title;
+        existing.difficultyRaw = m['difficultyRaw'] as String? ?? existing.difficultyRaw;
         existing.guideJson = m['guideJson'] as String? ?? existing.guideJson;
         existing.vocabJson = m['vocabJson'] as String? ?? existing.vocabJson;
         existing.isFavorite = m['isFavorite'] as bool? ?? existing.isFavorite;
@@ -222,18 +241,22 @@ class DbManagementService {
   /// The onboarding flag is preserved so the user doesn't see onboarding again.
   Future<Either<Failure, void>> deleteAll() async {
     try {
+      final List<String> recordings = _sessionBox.getAll().map((PracticeSessionEntity e) => e.recordingPath).nonNulls.toList();
       _cardBox.removeAll();
       _categoryBox.removeAll();
       _sessionBox.removeAll();
+      await hive.Hive.box<String>(AppConstants.hiveChallengesBoxName).clear();
+      await Future.wait(recordings.map(RecordingService.deleteRecordingFile));
 
       // Reset settings — keep onboarding flag
       final bool seenOnboarding = _settingsBox.get(AppConstants.hiveUserSettingsKey)?.hasSeenOnboarding ?? true;
       final UserSettingsHive fresh = UserSettingsHive(
         hasSeenOnboarding: seenOnboarding,
-        cardsSeedVersion: 0, // force re-seed of built-in deck on next launch
+        cardsSeedVersion: 0, // lets the built-in deck be seeded again
         cardsSeeded: false,
       );
       await _settingsBox.put(AppConstants.hiveUserSettingsKey, fresh);
+      await reseedDeck();
 
       return const Right<Failure, void>(null);
     } catch (e) {

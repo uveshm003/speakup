@@ -31,6 +31,7 @@ import 'package:speakup/features/coach/presentation/bloc/coach_bloc.dart';
 import 'package:speakup/features/coach/presentation/bloc/coach_event.dart';
 import 'package:speakup/core/data/stub_repositories.dart';
 import 'package:speakup/core/utils/objectbox_store.dart';
+import 'package:speakup/features/card_draw/data/datasources/card_asset_data_source.dart';
 import 'package:speakup/features/card_draw/data/repositories/card_repository_impl.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
 import 'package:speakup/features/custom_categories/data/repositories/category_repository_impl.dart';
@@ -114,7 +115,10 @@ class SpeakUpApp extends StatelessWidget {
                     builder: (BuildContext context, Widget? child) {
                       final MediaQueryData mq = MediaQuery.of(context);
                       return MediaQuery(
-                        data: mq.copyWith(textScaler: TextScaler.linear(settingsState.settings.textSizeScale)),
+                        // The in-app size multiplies the phone's own setting instead of replacing it.
+                        data: mq.copyWith(
+                          textScaler: TextScaler.linear((mq.textScaler.scale(1) * settingsState.settings.textSizeScale).clamp(0.8, 2.0)),
+                        ),
                         child: child ?? const SizedBox.shrink(),
                       );
                     },
@@ -142,13 +146,15 @@ class _RepositoryProviders extends StatelessWidget {
     try {
       final store = ObjectBoxStore.store;
       final SessionRepository sessionRepo = SessionRepositoryImpl(store);
-      final DbManagementService dbService = DbManagementService(store: store);
+      final SettingsRepository settingsRepo = SettingsRepositoryImpl(Hive.box<UserSettingsHive>(AppConstants.hiveSettingsBoxName), sessionRepo);
+      final DbManagementService dbService = DbManagementService(
+        store: store,
+        reseedDeck: () => CardAssetDataSource(store, settingsRepo).seedBuiltInDeckIfNeeded(),
+      );
       return MultiRepositoryProvider(
         providers: <RepositoryProvider<dynamic>>[
           RepositoryProvider<SessionRepository>.value(value: sessionRepo),
-          RepositoryProvider<SettingsRepository>(
-            create: (_) => SettingsRepositoryImpl(Hive.box<UserSettingsHive>(AppConstants.hiveSettingsBoxName), sessionRepo),
-          ),
+          RepositoryProvider<SettingsRepository>.value(value: settingsRepo),
           RepositoryProvider<CardRepository>(create: (_) => CardRepositoryImpl(store)),
           RepositoryProvider<CategoryRepository>(create: (_) => CategoryRepositoryImpl(store)),
           RepositoryProvider<ChallengeRepository>(create: (_) => ChallengeRepositoryImpl(Hive.box<String>(AppConstants.hiveChallengesBoxName))),

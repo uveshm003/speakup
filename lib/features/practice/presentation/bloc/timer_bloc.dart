@@ -16,8 +16,20 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
     on<TimerCompleted>(_onCompleted);
   }
 
-  StreamSubscription<void>? _tickSub;
+  Timer? _ticker;
   int _tickingRemaining = 0;
+
+  void _startTicking() {
+    _ticker = Timer.periodic(const Duration(seconds: 1), (Timer ticker) {
+      _tickingRemaining--;
+      if (_tickingRemaining <= 0) {
+        ticker.cancel();
+        add(const TimerCompleted());
+      } else {
+        add(TimerTicked(_tickingRemaining));
+      }
+    });
+  }
 
   void _onDurationSelected(TimerDurationSelected event, Emitter<TimerState> emit) {
     if (state.status == TimerStatus.initial || state.status == TimerStatus.stopped) {
@@ -25,67 +37,55 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
     }
   }
 
-  Future<void> _onStarted(TimerStarted event, Emitter<TimerState> emit) async {
-    await _tickSub?.cancel();
+  void _onStarted(TimerStarted event, Emitter<TimerState> emit) {
+    _ticker?.cancel();
     final int total = state.duration;
     if (total <= 0) {
       return;
     }
     _tickingRemaining = total;
     emit(state.copyWith(status: TimerStatus.running, remaining: total));
-    _tickSub = Stream.periodic(const Duration(seconds: 1)).listen((_) {
-      _tickingRemaining--;
-      if (_tickingRemaining <= 0) {
-        add(const TimerCompleted());
-      } else {
-        add(TimerTicked(_tickingRemaining));
-      }
-    });
+    _startTicking();
   }
 
   void _onTicked(TimerTicked event, Emitter<TimerState> emit) {
-    emit(state.copyWith(remaining: event.remaining, status: TimerStatus.running));
+    // A tick already queued when the timer was paused or stopped must not start it again.
+    if (state.status != TimerStatus.running) return;
+    emit(state.copyWith(remaining: event.remaining));
   }
 
-  Future<void> _onPaused(TimerPaused event, Emitter<TimerState> emit) async {
-    await _tickSub?.cancel();
-    _tickSub = null;
+  void _onPaused(TimerPaused event, Emitter<TimerState> emit) {
+    if (state.status != TimerStatus.running) return;
+    _ticker?.cancel();
     emit(state.copyWith(status: TimerStatus.paused));
   }
 
-  Future<void> _onResumed(TimerResumed event, Emitter<TimerState> emit) async {
-    await _tickSub?.cancel();
+  void _onResumed(TimerResumed event, Emitter<TimerState> emit) {
+    if (state.status != TimerStatus.paused) return;
+    _ticker?.cancel();
     _tickingRemaining = state.remaining;
     if (_tickingRemaining <= 0) {
       add(const TimerCompleted());
       return;
     }
     emit(state.copyWith(status: TimerStatus.running));
-    _tickSub = Stream.periodic(const Duration(seconds: 1)).listen((_) {
-      _tickingRemaining--;
-      if (_tickingRemaining <= 0) {
-        add(const TimerCompleted());
-      } else {
-        add(TimerTicked(_tickingRemaining));
-      }
-    });
+    _startTicking();
   }
 
-  Future<void> _onStopped(TimerStopped event, Emitter<TimerState> emit) async {
-    await _tickSub?.cancel();
-    _tickSub = null;
+  void _onStopped(TimerStopped event, Emitter<TimerState> emit) {
+    _ticker?.cancel();
     emit(state.copyWith(status: TimerStatus.stopped));
   }
 
-  Future<void> _onCompleted(TimerCompleted event, Emitter<TimerState> emit) async {
-    await _tickSub?.cancel();
-    _tickSub = null;
+  void _onCompleted(TimerCompleted event, Emitter<TimerState> emit) {
+    if (state.status == TimerStatus.stopped || state.status == TimerStatus.completed) return;
+    _ticker?.cancel();
     emit(state.copyWith(status: TimerStatus.completed, remaining: 0));
   }
 
   @override
-  Future<void> close() async {
-    await _tickSub?.cancel();
+  Future<void> close() {
+    _ticker?.cancel();
     return super.close();
   }
 }

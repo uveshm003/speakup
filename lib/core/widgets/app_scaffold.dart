@@ -26,16 +26,12 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final SpeakUpThemeTokens? tokens = Theme.of(context).extension<SpeakUpThemeTokens>();
-    final Color bg = tokens?.pageBackground ?? Theme.of(context).colorScheme.surfaceContainerLowest;
+    final Color bg = SpeakUpThemeTokens.of(context).pageBackground;
 
     final Widget paddedBody = LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final EdgeInsets padding = AppLayout.pagePadding(context);
-        return Padding(
-          padding: padding,
-          child: MediaQuery.withClampedTextScaling(minScaleFactor: 0.85, maxScaleFactor: AppLayout.isWide(context) ? 1.15 : 1.1, child: body),
-        );
+        return Padding(padding: padding, child: body);
       },
     );
 

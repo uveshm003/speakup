@@ -27,14 +27,19 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
   Timer? _deleteTimer;
 
   Future<void> _onLoad(HistoryLoadRequested event, Emitter<HistoryState> emit) async {
-    emit(state.copyWith(status: HistoryStatus.loading, clearErrorMessage: true));
+    if (state.status != HistoryStatus.success) {
+      emit(state.copyWith(status: HistoryStatus.loading, clearErrorMessage: true));
+    }
     final sessionsResult = await _sessionRepository.getAllSessions();
     final settingsResult = await _settingsRepository.getSettings();
     await sessionsResult.fold(
       (failure) async {
         emit(state.copyWith(status: HistoryStatus.failure, errorMessage: failure.message ?? 'Could not load history'));
       },
-      (List<PracticeSession> sessions) async {
+      (List<PracticeSession> stored) async {
+        // A session waiting out its undo is still stored; keep it hidden.
+        final PracticeSession? pending = state.pendingDeletion;
+        final List<PracticeSession> sessions = stored.where((PracticeSession s) => s.sessionId != pending?.sessionId).toList();
         final int streak = settingsResult.fold((_) => 0, (s) => s.currentStreak);
         final int totalMin = _totalMinutes(sessions);
         emit(
@@ -45,6 +50,7 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
             currentStreak: streak,
             totalSessions: sessions.length,
             totalPracticeMinutes: totalMin,
+            pendingDeletion: pending,
           ),
         );
       },
@@ -65,6 +71,7 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
       return;
     }
     final PracticeSession removed = state.allSessions[idx];
+    final PracticeSession? previous = state.pendingDeletion;
     _deleteTimer?.cancel();
     final List<PracticeSession> next = List<PracticeSession>.from(state.allSessions)..removeAt(idx);
     emit(
@@ -79,6 +86,11 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
     _deleteTimer = Timer(const Duration(seconds: 5), () {
       add(const SessionDeleteCommitted());
     });
+    // Only the latest deletion can be undone, so the one before it goes through now.
+    if (previous != null) {
+      await _sessionRepository.deleteSession(previous.sessionId);
+      await _settingsRepository.updateStreak();
+    }
   }
 
   void _onDeleteUndo(SessionDeleteUndoRequested event, Emitter<HistoryState> emit) {
@@ -107,7 +119,7 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
         add(const HistoryLoadRequested());
       },
       (_) async {
-        emit(state.copyWith(clearPendingDeletion: true));
+        if (state.pendingDeletion?.sessionId == s.sessionId) emit(state.copyWith(clearPendingDeletion: true));
         await _settingsRepository.updateStreak();
         add(const HistoryLoadRequested());
       },
@@ -120,8 +132,10 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _deleteTimer?.cancel();
+    final PracticeSession? pending = state.pendingDeletion;
+    if (pending != null) await _sessionRepository.deleteSession(pending.sessionId);
     return super.close();
   }
 }

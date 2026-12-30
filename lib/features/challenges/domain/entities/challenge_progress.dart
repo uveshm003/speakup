@@ -27,11 +27,23 @@ class ChallengeProgress extends Equatable {
 
   // ── Computed helpers ─────────────────────────────────────────────────────
 
-  /// Number of calendar days elapsed since enrolment (0-based).
-  int get currentDay => DateTime.now().difference(enrolledAt).inDays;
+  /// Number of calendar days elapsed since enrolment (0-based). May run past the challenge's length.
+  int get currentDay => dayOn(DateTime.now());
+
+  /// The 0-based challenge day that [when] falls on. Days turn over at local midnight, not 24 hours after enrolling.
+  int dayOn(DateTime when) {
+    final DateTime start = enrolledAt.toLocal();
+    final DateTime end = when.toLocal();
+    // Counted in UTC so that a daylight-saving change cannot shorten a day.
+    final int days = DateTime.utc(end.year, end.month, end.day).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+    return days < 0 ? 0 : days;
+  }
 
   /// Whether today's day has already been marked complete.
   bool get todayCompleted => completedDays.contains(currentDay);
+
+  /// The days ran out before every one of them was done.
+  bool hasEnded(int durationDays) => !isCompleted && currentDay >= durationDays;
 
   ChallengeProgress copyWith({List<int>? completedDays, bool? isCompleted, Map<String, String>? dailyPromptIds}) {
     return ChallengeProgress(

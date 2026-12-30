@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
-
 sealed class FavoritesEvent extends Equatable {
   const FavoritesEvent();
 
@@ -22,12 +20,12 @@ final class FavoriteRemoved extends FavoritesEvent {
   List<Object?> get props => <Object?>[cardId];
 }
 
-/// Optional: used when UI wants the bloc to react to "draw this favorite" flows.
-final class FavoriteDrawRequested extends FavoritesEvent {
-  const FavoriteDrawRequested(this.card);
+/// Puts back a card taken out by [FavoriteRemoved].
+final class FavoriteRestored extends FavoritesEvent {
+  const FavoriteRestored(this.cardId);
 
-  final TopicCard card;
+  final String cardId;
 
   @override
-  List<Object?> get props => <Object?>[card];
+  List<Object?> get props => <Object?>[cardId];
 }

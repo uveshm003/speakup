@@ -22,6 +22,10 @@ class SessionEndBloc extends Bloc<SessionEndEvent, SessionEndState> {
   final SettingsRepository _settingsRepository;
   final SessionEndRouteArgs _args;
 
+  /// Fixed once, so trying again after a failure saves the same session.
+  late final String _sessionId = 's_${DateTime.now().microsecondsSinceEpoch}_${_args.card.cardId}';
+  late final DateTime _completedAt = DateTime.now();
+
   Future<void> _onLoad(SessionEndLoadRequested event, Emitter<SessionEndState> emit) async {
     emit(state.copyWith(status: SessionEndStatus.loading));
 
@@ -29,13 +33,13 @@ class SessionEndBloc extends Bloc<SessionEndEvent, SessionEndState> {
     final int streakBefore = settingsBefore.fold((_) => 0, (s) => s.currentStreak);
 
     final PracticeSession session = PracticeSession(
-      sessionId: _sessionId(),
+      sessionId: _sessionId,
       cardId: _args.card.cardId,
       cardTitle: _args.card.title,
       category: _args.card.category,
       durationSeconds: _args.elapsedSeconds,
       wasCompleted: _args.wasCompleted,
-      completedAt: DateTime.now(),
+      completedAt: _completedAt,
       recordingPath: _args.recordingPath,
     );
 
@@ -71,11 +75,9 @@ class SessionEndBloc extends Bloc<SessionEndEvent, SessionEndState> {
     );
   }
 
-  String _sessionId() => 's_${DateTime.now().microsecondsSinceEpoch}_${_args.card.cardId}';
-
   static int _sessionsThisWeekCount(List<DateTime> completedAts) {
     final DateTime now = DateTime.now();
-    final DateTime startOfWeek = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - DateTime.monday));
+    final DateTime startOfWeek = DateTime(now.year, now.month, now.day - (now.weekday - DateTime.monday));
     int n = 0;
     for (final DateTime t in completedAts) {
       if (!t.isBefore(startOfWeek)) {

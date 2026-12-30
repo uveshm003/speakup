@@ -1,5 +1,4 @@
 import 'package:bloc/bloc.dart';
-import 'package:flutter/material.dart';
 import 'package:speakup/core/services/db_management_service.dart';
 import 'package:speakup/features/history/presentation/bloc/history_bloc.dart';
 import 'package:speakup/features/history/presentation/bloc/history_event.dart';
@@ -36,7 +35,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final DbManagementService? _dbService;
 
   Future<void> _onLoad(SettingsLoadRequested event, Emitter<SettingsState> emit) async {
-    emit(state.copyWith(status: SettingsStatus.loading, clearErrorMessage: true));
+    if (state.status != SettingsStatus.success) {
+      emit(state.copyWith(status: SettingsStatus.loading, clearErrorMessage: true));
+    }
     final result = await _settingsRepository.getSettings();
     await result.fold(
       (failure) async {
@@ -48,7 +49,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     );
   }
 
-  Future<void> _save(UserSettings next, Emitter<SettingsState> emit, {VoidCallback? afterSuccess}) async {
+  Future<void> _save(UserSettings next, Emitter<SettingsState> emit) async {
     final result = await _settingsRepository.saveSettings(next);
     await result.fold(
       (failure) async {
@@ -56,13 +57,15 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       },
       (_) async {
         emit(state.copyWith(settings: next, clearErrorMessage: true));
-        afterSuccess?.call();
       },
     );
   }
 
   Future<void> _onDefaultTimer(DefaultTimerChanged event, Emitter<SettingsState> emit) async {
-    await _save(state.settings.copyWith(defaultTimerSeconds: event.seconds), emit);
+    // Other parts of the app write settings too (the streak, for one), so start from what is stored now.
+    final result = await _settingsRepository.getSettings();
+    final UserSettings current = result.getOrElse((_) => state.settings);
+    await _save(current.copyWith(defaultTimerSeconds: event.seconds), emit);
   }
 
   Future<void> _onClearHistory(SessionHistoryClearRequested event, Emitter<SettingsState> emit) async {
@@ -90,7 +93,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       (failure) => emit(
         state.copyWith(dbActionStatus: DbActionStatus.failure, clearActiveDbAction: true, dbActionMessage: failure.message ?? 'Export failed'),
       ),
-      (_) => emit(state.copyWith(dbActionStatus: DbActionStatus.success, clearActiveDbAction: true, dbActionMessage: 'Data exported successfully')),
+      (_) => emit(state.copyWith(dbActionStatus: DbActionStatus.success, clearActiveDbAction: true, dbActionMessage: 'Backup ready')),
     );
   }
 
@@ -101,13 +104,15 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     }
     emit(state.copyWith(dbActionStatus: DbActionStatus.loading, activeDbAction: DbAction.restore, clearDbActionMessage: true));
     final result = await _dbService.restoreFromFile(event.filePath);
-    result.fold(
-      (failure) => emit(
+    await result.fold(
+      (failure) async => emit(
         state.copyWith(dbActionStatus: DbActionStatus.failure, clearActiveDbAction: true, dbActionMessage: failure.message ?? 'Restore failed'),
       ),
-      (_) {
+      (_) async {
+        await _settingsRepository.updateStreak();
+        add(const SettingsLoadRequested());
         _historyBloc.add(const HistoryLoadRequested());
-        emit(state.copyWith(dbActionStatus: DbActionStatus.success, clearActiveDbAction: true, dbActionMessage: 'Data restored successfully'));
+        emit(state.copyWith(dbActionStatus: DbActionStatus.success, clearActiveDbAction: true, dbActionMessage: 'Backup restored'));
       },
     );
   }
