@@ -1,97 +1,26 @@
 import 'package:flutter/material.dart';
 
-import 'package:speakup/config/theme/app_layout.dart';
-import 'package:speakup/config/theme/app_spacing.dart';
-
 enum AppButtonVariant { primary, secondary, ghost }
 
-/// Primary / secondary / ghost actions with loading and full-width options.
+/// A full-width action that can show it is busy. Elsewhere, use Material's own buttons: the theme styles them.
 class AppButton extends StatelessWidget {
-  const AppButton({
-    required this.label,
-    super.key,
-    this.onPressed,
-    this.variant = AppButtonVariant.primary,
-    this.isLoading = false,
-    this.fullWidth = false,
-    this.icon,
-  });
+  const AppButton({required this.label, super.key, this.onPressed, this.variant = AppButtonVariant.primary, this.isLoading = false});
 
   final String label;
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
   final bool isLoading;
-  final bool fullWidth;
-  final Widget? icon;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final bool wide = AppLayout.isWide(context);
-    final double hPad = wide ? AppSpacing.xl : AppSpacing.lg;
-
-    final VoidCallback? effectiveOnPressed = isLoading ? null : onPressed;
-
-    final Widget content = Row(
-      mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        if (isLoading) ...<Widget>[
-          SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: variant == AppButtonVariant.primary ? theme.colorScheme.onPrimary : theme.colorScheme.primary,
-            ),
-          ),
-          SizedBox(width: wide ? AppSpacing.sm : AppSpacing.xs),
-        ] else if (icon != null) ...<Widget>[
-          IconTheme.merge(
-            data: IconThemeData(size: 20, color: variant == AppButtonVariant.primary ? theme.colorScheme.onPrimary : theme.colorScheme.primary),
-            child: icon!,
-          ),
-          SizedBox(width: AppSpacing.sm),
-        ],
-        Flexible(
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-        ),
-      ],
-    );
-
-    final Widget button = switch (variant) {
-      AppButtonVariant.primary => ElevatedButton(
-        onPressed: effectiveOnPressed,
-        style: ElevatedButton.styleFrom(
-          minimumSize: fullWidth ? const Size(double.infinity, 52) : null,
-          padding: EdgeInsets.symmetric(horizontal: hPad),
-        ),
-        child: content,
-      ),
-      AppButtonVariant.secondary => OutlinedButton(
-        onPressed: effectiveOnPressed,
-        style: OutlinedButton.styleFrom(
-          minimumSize: fullWidth ? const Size(double.infinity, 52) : null,
-          padding: EdgeInsets.symmetric(horizontal: hPad),
-        ),
-        child: content,
-      ),
-      AppButtonVariant.ghost => TextButton(
-        onPressed: effectiveOnPressed,
-        style: TextButton.styleFrom(
-          minimumSize: fullWidth ? const Size(double.infinity, 52) : null,
-          padding: EdgeInsets.symmetric(horizontal: hPad),
-        ),
-        child: content,
-      ),
-    };
-
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        if (fullWidth) {
-          return SizedBox(width: constraints.maxWidth, child: button);
-        }
-        return button;
+    final VoidCallback? action = isLoading ? null : onPressed;
+    final Widget child = Text(isLoading ? '$label…' : label, textAlign: TextAlign.center);
+    return SizedBox(
+      width: double.infinity,
+      child: switch (variant) {
+        AppButtonVariant.primary => FilledButton(onPressed: action, child: child),
+        AppButtonVariant.secondary => OutlinedButton(onPressed: action, child: child),
+        AppButtonVariant.ghost => TextButton(onPressed: action, child: child),
       },
     );
   }

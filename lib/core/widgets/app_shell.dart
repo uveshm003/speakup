@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:speakup/config/router/app_routes.dart';
 import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/config/theme/speakup_theme_extension.dart';
-import 'package:speakup/config/router/app_routes.dart';
+import 'package:speakup/core/constants/app_strings.dart';
+import 'package:speakup/core/widgets/word_tabs.dart';
+import 'package:speakup/features/card_draw/presentation/bloc/category_bloc.dart';
+import 'package:speakup/features/card_draw/presentation/bloc/category_event.dart';
 import 'package:speakup/features/challenges/presentation/bloc/challenges_bloc.dart';
 import 'package:speakup/features/challenges/presentation/bloc/challenges_event.dart';
+import 'package:speakup/features/coach/presentation/bloc/progress_bloc.dart';
+import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_bloc.dart';
+import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_event.dart';
 import 'package:speakup/features/favorites/presentation/bloc/favorites_bloc.dart';
 import 'package:speakup/features/favorites/presentation/bloc/favorites_event.dart';
 import 'package:speakup/features/history/presentation/bloc/history_bloc.dart';
@@ -18,15 +24,9 @@ import 'package:speakup/features/home/presentation/bloc/home_event.dart';
 import 'package:speakup/features/navigation/presentation/bloc/navigation_bloc.dart';
 import 'package:speakup/features/navigation/presentation/bloc/navigation_event.dart';
 
-const List<({IconData icon, IconData selected, String label})> _kTabs = <({IconData icon, IconData selected, String label})>[
-  (icon: Icons.home_outlined, selected: Icons.home, label: 'Home'),
-  (icon: Icons.favorite_border, selected: Icons.favorite, label: 'Favorites'),
-  (icon: Icons.calendar_month_outlined, selected: Icons.calendar_month, label: 'History'),
-  (icon: Icons.flag_outlined, selected: Icons.flag, label: 'Challenges'),
-  (icon: Icons.settings_outlined, selected: Icons.settings, label: 'Settings'),
-];
+const List<String> _kTabs = <String>['Practice', 'Coach', 'Library', 'Progress'];
 
-/// Persistent 5-tab shell: bottom [NavigationBar] on narrow viewports, [NavigationRail] when [AppLayout.isWide].
+/// Keeps the four tabs alive and shows their names: along the bottom on a phone, down the left when [AppLayout.isWide].
 class AppShell extends StatefulWidget {
   const AppShell({required this.navigationShell, super.key});
 
@@ -37,7 +37,6 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  PackageInfo? _packageInfo;
   late final AppLifecycleListener _lifecycle;
   GoRouterDelegate? _router;
   String? _location;
@@ -45,7 +44,6 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    _loadVersion();
     // Coming back the next morning should show the new day.
     _lifecycle = AppLifecycleListener(onResume: () => _refresh(_location));
   }
@@ -68,7 +66,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   /// Tabs stay alive under the pages pushed over them, so each one reloads whenever it comes back into view:
-  /// after a session, a new favourite, a deleted card and so on.
+  /// after a session, a newly saved card, a deleted card and so on.
   void _onRouteChanged() {
     final RouteMatchList matches = _router!.currentConfiguration;
     if (matches.isEmpty) return;
@@ -84,23 +82,21 @@ class _AppShellState extends State<AppShell> {
     switch (location) {
       case AppRoutes.home:
         context.read<HomeBloc>().add(const HomeLoadRequested());
-      case AppRoutes.favorites:
+        // The challenge under way is on this page too.
+        context.read<ChallengesBloc>().add(const ChallengesLoadRequested());
+      case AppRoutes.topics:
+        context.read<CategoryBloc>().add(const CategoryLoadRequested());
+      case AppRoutes.saved:
         context.read<FavoritesBloc>().add(const FavoritesLoadRequested());
-      case AppRoutes.history:
-        context.read<HistoryBloc>().add(const HistoryLoadRequested());
+      case AppRoutes.myCards:
+        context.read<CustomCategoryBloc>().add(const CategoriesLoadRequested());
       case AppRoutes.challenges:
         context.read<ChallengesBloc>().add(const ChallengesLoadRequested());
-        // Its recordings come from the session history.
+      case AppRoutes.sessions || AppRoutes.calendar:
         context.read<HistoryBloc>().add(const HistoryLoadRequested());
-    }
-  }
-
-  Future<void> _loadVersion() async {
-    try {
-      final PackageInfo info = await PackageInfo.fromPlatform();
-      if (mounted) setState(() => _packageInfo = info);
-    } catch (_) {
-      // The version line is a nicety; leave it out when the platform cannot say.
+      case AppRoutes.coachTakes:
+        context.read<HistoryBloc>().add(const HistoryLoadRequested());
+        context.read<ProgressBloc>().add(const ProgressLoadRequested());
     }
   }
 
@@ -120,35 +116,59 @@ class _AppShellState extends State<AppShell> {
       }
     });
 
-    if (AppLayout.isWide(context)) {
-      return Scaffold(
-        body: Row(
-          children: <Widget>[
-            _Sidebar(selectedIndex: shellIndex, onDestinationSelected: _onTabSelected, packageInfo: _packageInfo),
-            const VerticalDivider(),
-            Expanded(child: widget.navigationShell),
-          ],
-        ),
-      );
-    }
+    return PopScope(
+      // Back on another tab goes to Practice before it leaves the app.
+      canPop: shellIndex == 0,
+      onPopInvokedWithResult: (bool didPop, _) {
+        if (!didPop) _onTabSelected(0);
+      },
+      child: AppLayout.isWide(context)
+          ? Scaffold(
+              body: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _SideList(selected: shellIndex, onSelected: _onTabSelected),
+                  Expanded(child: widget.navigationShell),
+                ],
+              ),
+            )
+          : Scaffold(
+              body: widget.navigationShell,
+              bottomNavigationBar: _BottomList(selected: shellIndex, onSelected: _onTabSelected),
+            ),
+    );
+  }
+}
 
-    return Scaffold(
-      body: widget.navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: SpeakUpThemeTokens.of(context).border)),
-        ),
-        // Five labels share the width, so they stop growing before they would wrap.
+class _BottomList extends StatelessWidget {
+  const _BottomList({required this.selected, required this.onSelected});
+
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: SpeakUpThemeTokens.of(context).line)),
+      ),
+      child: SafeArea(
+        top: false,
+        // Four words share the width, so they stop growing before they would wrap.
         child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15,
-          child: NavigationBar(
-            selectedIndex: shellIndex,
-            onDestinationSelected: _onTabSelected,
-            destinations: <NavigationDestination>[
-              for (final ({IconData icon, IconData selected, String label}) t in _kTabs)
-                NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
-            ],
+          maxScaleFactor: 1.2,
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final (int i, String label) in _kTabs.indexed)
+                  Expanded(
+                    child: WordOption(label: label, selected: i == selected, onTap: () => onSelected(i)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -156,39 +176,47 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.selectedIndex, required this.onDestinationSelected, required this.packageInfo});
+class _SideList extends StatelessWidget {
+  const _SideList({required this.selected, required this.onSelected});
 
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final PackageInfo? packageInfo;
+  final int selected;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return NavigationRail(
-      extended: true,
-      scrollable: true,
-      minExtendedWidth: 220,
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
-      leading: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-          child: Text('SpeakUp', style: theme.textTheme.headlineMedium),
+    return SizedBox(
+      width: AppLayout.sideListWidth,
+      child: SafeArea(
+        right: false,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl, vertical: AppSpacing.lg),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight - AppSpacing.lg * 2),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                        child: Text(AppStrings.appTitle, style: theme.textTheme.titleLarge?.copyWith(fontSize: 20, color: theme.colorScheme.primary)),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      for (final (int i, String label) in _kTabs.indexed)
+                        WordOption(label: label, selected: i == selected, onTap: () => onSelected(i)),
+                    ],
+                  ),
+                  WordOption(label: 'Settings', selected: false, exclusive: false, onTap: () => context.push(AppRoutes.settings)),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
-      trailing: packageInfo == null
-          ? null
-          : Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Text('v${packageInfo!.version} (${packageInfo!.buildNumber})', style: theme.textTheme.labelMedium),
-            ),
-      destinations: <NavigationRailDestination>[
-        for (final ({IconData icon, IconData selected, String label}) t in _kTabs)
-          NavigationRailDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: Text(t.label)),
-      ],
     );
   }
 }

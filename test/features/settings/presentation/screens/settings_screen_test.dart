@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:speakup/core/widgets/shimmer_widget.dart';
+import 'package:speakup/core/widgets/loading_widget.dart';
 import 'package:speakup/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:speakup/features/settings/presentation/bloc/settings_event.dart';
 import 'package:speakup/features/settings/presentation/bloc/settings_state.dart';
@@ -27,12 +27,12 @@ void main() {
   }
 
   group('SettingsScreen', () {
-    testWidgets('renders ShimmerListPlaceholder when status is initial', (WidgetTester tester) async {
+    testWidgets('renders LoadingWidget when status is initial', (WidgetTester tester) async {
       when(() => mockSettingsBloc.state).thenReturn(const SettingsState(status: SettingsStatus.initial));
 
       await tester.pumpWidget(buildInjectableWidget(child: const SettingsScreen()));
 
-      expect(find.byType(ShimmerListPlaceholder), findsOneWidget);
+      expect(find.byType(LoadingWidget), findsOneWidget);
     });
 
     testWidgets('renders Settings components when status is success', (WidgetTester tester) async {
@@ -41,11 +41,9 @@ void main() {
       await tester.pumpWidget(buildInjectableWidget(child: const SettingsScreen()));
 
       expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Default timer'), findsOneWidget);
-      expect(find.text('Delete all data'), findsOneWidget);
-      expect(find.text('Version'), findsOneWidget);
-      expect(find.text('Privacy'), findsOneWidget);
-      expect(find.text('Licences'), findsOneWidget);
+      for (final String row in <String>['Default timer', 'Back up', 'Restore', 'Delete all data', 'Privacy', 'Licences', 'Version']) {
+        await tester.scrollUntilVisible(find.text(row), 100);
+      }
     });
 
     testWidgets('taps Delete all data triggers a confirm dialog', (WidgetTester tester) async {

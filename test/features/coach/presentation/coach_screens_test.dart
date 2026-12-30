@@ -35,16 +35,24 @@ import 'package:speakup/features/coach/presentation/bloc/take_report_bloc.dart';
 import 'package:speakup/features/coach/presentation/screens/coach_hub_screen.dart';
 import 'package:speakup/features/coach/presentation/screens/coach_settings_screen.dart';
 import 'package:speakup/features/coach/presentation/screens/paywall_screen.dart';
-import 'package:speakup/features/coach/presentation/screens/progress_screen.dart';
+import 'package:speakup/features/coach/presentation/screens/coach_takes_screen.dart';
 import 'package:speakup/features/coach/presentation/screens/record_take_screen.dart';
 import 'package:speakup/features/coach/presentation/screens/scenario_library_screen.dart';
 import 'package:speakup/features/coach/presentation/screens/take_report_screen.dart';
+import 'package:speakup/features/history/presentation/bloc/history_bloc.dart';
 
 import '../domain/generate_feedback_test.dart' show answer, scenario, spoken;
 import '../domain/speech_metrics_calculator_test.dart' show timed;
+import '../../../support/memory_repositories.dart';
+import '../../../support/test_app.dart';
 import '../fakes.dart';
 
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await loadAppFonts();
+  });
+
   late Directory dir;
   late Box<String> box;
   late FakeAiServices ai;
@@ -86,7 +94,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           home: MediaQuery(
-            data: const MediaQueryData(textScaler: TextScaler.linear(1.15)),
+            data: const MediaQueryData(size: Size(390, 844), textScaler: TextScaler.linear(1.15)),
             child: screen,
           ),
         ),
@@ -157,7 +165,7 @@ void main() {
     expect(find.text('The coach needs the app'), findsOneWidget);
   });
 
-  testWidgets('report: measured tiles, feedback and transcript render without overflow', (WidgetTester tester) async {
+  testWidgets('report: measured rows, feedback and transcript render without overflow', (WidgetTester tester) async {
     await ready(tester, profile: const CoachProfile(track: CoachTrack.student));
     await tester.runAsync(() => takes.save(analysedTake()));
     final TakeReportBloc bloc = TakeReportBloc(
@@ -171,7 +179,7 @@ void main() {
     });
     await pump(tester, BlocProvider<TakeReportBloc>.value(value: bloc, child: const TakeReportScreen()));
     expect(find.text('Pace'), findsOneWidget);
-    expect(find.text('Fillers'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Fillers'), 300);
     await tester.scrollUntilVisible(find.text('Written by the coach model on your phone'), 300);
     expect(find.text('Written by the coach model on your phone'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('What you said'), 300);
@@ -252,7 +260,7 @@ void main() {
     await pump(tester, BlocProvider<ScenarioLibraryBloc>.value(value: bloc, child: const ScenarioLibraryScreen()));
     expect(find.text('Write a scenario for me'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Career conversations'), 300);
-    expect(find.byIcon(Icons.lock_outline), findsWidgets);
+    expect(find.text('With Pro'), findsWidgets);
     await tester.runAsync(bloc.close);
   });
 
@@ -292,17 +300,31 @@ void main() {
       bloc.add(const ProgressLoadRequested());
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
-    await pump(tester, BlocProvider<ProgressBloc>.value(value: bloc, child: const ProgressScreen()));
+    final HistoryBloc history = HistoryBloc(
+      sessionRepository: MemorySessionRepository(),
+      settingsRepository: MemorySettingsRepository(MemorySessionRepository()),
+    );
+    await pump(
+      tester,
+      MultiBlocProvider(
+        providers: <BlocProvider<dynamic>>[
+          BlocProvider<ProgressBloc>.value(value: bloc),
+          BlocProvider<HistoryBloc>.value(value: history),
+        ],
+        child: const CoachTakesScreen(),
+      ),
+    );
     expect(find.text('Pace'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Roleplays'), 300);
     expect(find.text('Explain a delay'), findsOneWidget);
     await tester.runAsync(bloc.close);
+    await tester.runAsync(history.close);
   });
 
   testWidgets('settings: models, cloud, recordings and data', (WidgetTester tester) async {
     await ready(tester);
     await pump(tester, const CoachSettingsScreen());
-    expect(find.text('Coach model'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Coach model'), 300);
     await tester.scrollUntilVisible(find.text('Cloud feedback'), 300);
     expect(find.text('Cloud feedback'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Delete all coach data'), 300);
@@ -317,7 +339,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await pump(tester, BlocProvider<PaywallBloc>.value(value: bloc, child: const PaywallScreen()));
-    expect(find.text('Pro is not on sale in this build yet.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Pro is not on sale in this build yet.'), 300);
     await tester.runAsync(bloc.close);
   });
 }

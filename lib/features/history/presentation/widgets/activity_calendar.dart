@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'package:speakup/config/theme/app_radius.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/config/theme/app_text_styles.dart';
 import 'package:speakup/config/theme/speakup_theme_extension.dart';
-import 'package:speakup/core/widgets/app_card.dart';
 
-/// Days practised, a week or a month at a time. Fuller days are darker.
+/// A month of days. A day with practice in it has a claret line under it, longer for more sessions.
 class ActivityCalendar extends StatefulWidget {
   const ActivityCalendar({required this.counts, super.key, this.now});
 
@@ -23,7 +22,6 @@ class ActivityCalendar extends StatefulWidget {
 class _ActivityCalendarState extends State<ActivityCalendar> {
   static const List<String> _weekdays = <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  bool _showMonth = false;
   int _monthsBack = 0;
 
   static String _key(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -35,67 +33,64 @@ class _ActivityCalendarState extends State<ActivityCalendar> {
     final DateTime month = DateTime(today.year, today.month - _monthsBack);
 
     // Built from day numbers, never by adding 24 hours, so a clock change cannot repeat or skip a day.
-    final List<DateTime?> days = _showMonth
-        ? <DateTime?>[
-            for (int i = 1; i < month.weekday; i++) null,
-            for (int d = 1; d <= DateTime(month.year, month.month + 1, 0).day; d++) DateTime(month.year, month.month, d),
-          ]
-        : <DateTime?>[for (int i = 1; i <= 7; i++) DateTime(today.year, today.month, today.day - today.weekday + i)];
+    final List<DateTime?> days = <DateTime?>[
+      for (int i = 1; i < month.weekday; i++) null,
+      for (int d = 1; d <= DateTime(month.year, month.month + 1, 0).day; d++) DateTime(month.year, month.month, d),
+    ];
     while (days.length % 7 != 0) {
       days.add(null);
     }
+    final int practised = days.where((DateTime? d) => d != null && (widget.counts[_key(d)] ?? 0) > 0).length;
 
-    final ThemeData theme = Theme.of(context);
-    return AppCard(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(child: Text(_showMonth ? DateFormat.yMMMM().format(month) : 'This week', style: theme.textTheme.titleMedium)),
-                  if (_showMonth) ...<Widget>[
-                    IconButton(tooltip: 'Previous month', icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => _monthsBack++)),
-                    IconButton(
-                      tooltip: 'Next month',
-                      icon: const Icon(Icons.chevron_right),
-                      onPressed: _monthsBack == 0 ? null : () => setState(() => _monthsBack--),
-                    ),
-                  ],
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _showMonth = !_showMonth;
-                      _monthsBack = 0;
-                    }),
-                    child: Text(_showMonth ? 'Week' : 'Month'),
+    final TextTheme text = Theme.of(context).textTheme;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(DateFormat.yMMMM().format(month), style: text.titleMedium),
+                      Text('$practised ${practised == 1 ? 'day' : 'days'} with practice', style: text.bodySmall),
+                    ],
                   ),
+                ),
+                IconButton(tooltip: 'Previous month', icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => _monthsBack++)),
+                IconButton(
+                  tooltip: 'Next month',
+                  icon: const Icon(Icons.arrow_forward),
+                  onPressed: _monthsBack == 0 ? null : () => setState(() => _monthsBack--),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            ExcludeSemantics(
+              child: Row(
+                children: <Widget>[
+                  for (final String d in _weekdays)
+                    Expanded(
+                      child: Text(d, textAlign: TextAlign.center, style: text.labelSmall),
+                    ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              ExcludeSemantics(
-                child: Row(
-                  children: <Widget>[
-                    for (final String d in _weekdays)
-                      Expanded(
-                        child: Text(d, textAlign: TextAlign.center, style: theme.textTheme.labelSmall),
-                      ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (int row = 0; row < days.length; row += 7)
+              Row(
+                children: <Widget>[
+                  for (final DateTime? day in days.sublist(row, row + 7))
+                    Expanded(
+                      child: day == null ? const SizedBox.shrink() : _Day(day: day, today: today, count: widget.counts[_key(day)] ?? 0),
+                    ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.xs),
-              for (int row = 0; row < days.length; row += 7)
-                Row(
-                  children: <Widget>[
-                    for (final DateTime? day in days.sublist(row, row + 7))
-                      Expanded(
-                        child: day == null ? const SizedBox.shrink() : _Day(day: day, today: today, count: widget.counts[_key(day)] ?? 0),
-                      ),
-                  ],
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -112,32 +107,31 @@ class _Day extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final (Color fill, Color ink) = switch (count) {
-      0 => (Colors.transparent, scheme.onSurfaceVariant),
-      1 => (scheme.primaryContainer, scheme.onPrimaryContainer),
-      2 => (scheme.secondary, scheme.onSecondary),
-      _ => (scheme.primary, scheme.onPrimary),
-    };
-    return Padding(
-      padding: const EdgeInsets.all(2),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: day == today ? Border.all(color: SpeakUpThemeTokens.of(context).margin, width: 2) : null,
-          ),
-          child: FittedBox(
-            child: Text(
-              '${day.day}',
-              semanticsLabel: '${DateFormat.MMMMd().format(day)}, $count ${count == 1 ? 'session' : 'sessions'}',
-              style: theme.textTheme.labelMedium?.copyWith(color: ink, fontWeight: count > 0 ? FontWeight.w700 : null),
+    return SizedBox(
+      height: 52,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Flexible(
+            child: FittedBox(
+              child: Text(
+                '${day.day}',
+                semanticsLabel: '${DateFormat.MMMMd().format(day)}, $count ${count == 1 ? 'session' : 'sessions'}${day == today ? ', today' : ''}',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontFeatures: AppTextStyles.figures,
+                  fontWeight: day == today ? FontWeight.w800 : FontWeight.w500,
+                  color: day == today || count > 0 ? null : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: AppSpacing.xs),
+          SizedBox(
+            width: 10.0 * count.clamp(1, 3),
+            height: 4,
+            child: count == 0 ? null : ColoredBox(color: SpeakUpThemeTokens.of(context).voice),
+          ),
+        ],
       ),
     );
   }

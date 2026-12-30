@@ -9,7 +9,6 @@ class CardDrawState extends Equatable {
   const CardDrawState({
     this.status = CardDrawStatus.initial,
     this.currentCard,
-    this.isAnimating = false,
     this.isFavorite = false,
     this.drawCount = 0,
     this.errorMessage,
@@ -19,7 +18,6 @@ class CardDrawState extends Equatable {
 
   final CardDrawStatus status;
   final TopicCard? currentCard;
-  final bool isAnimating;
   final bool isFavorite;
   final int drawCount;
   final String? errorMessage;
@@ -29,7 +27,6 @@ class CardDrawState extends Equatable {
   CardDrawState copyWith({
     CardDrawStatus? status,
     TopicCard? currentCard,
-    bool? isAnimating,
     bool? isFavorite,
     int? drawCount,
     String? errorMessage,
@@ -41,7 +38,6 @@ class CardDrawState extends Equatable {
     return CardDrawState(
       status: status ?? this.status,
       currentCard: clearCard ? null : (currentCard ?? this.currentCard),
-      isAnimating: isAnimating ?? this.isAnimating,
       isFavorite: isFavorite ?? this.isFavorite,
       drawCount: drawCount ?? this.drawCount,
       errorMessage: clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
@@ -51,5 +47,5 @@ class CardDrawState extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[status, currentCard, isAnimating, isFavorite, drawCount, errorMessage, filterCategory, filterDifficulty];
+  List<Object?> get props => <Object?>[status, currentCard, isFavorite, drawCount, errorMessage, filterCategory, filterDifficulty];
 }

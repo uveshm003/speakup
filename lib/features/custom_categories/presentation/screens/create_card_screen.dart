@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
+import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/word_tabs.dart';
 import 'package:speakup/features/card_draw/domain/entities/difficulty.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
@@ -41,7 +42,7 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
 
   String? _validateTitle(String? v) {
     final String t = (v ?? '').trim();
-    if (t.isEmpty) return 'Write the topic first';
+    if (t.isEmpty) return 'Write the prompt first';
     if (t.length < 10) return 'Use at least 10 characters';
     return null;
   }
@@ -70,59 +71,50 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(failure.message ?? 'Could not save the card')));
+        ..showSnackBar(SnackBar(content: Text(failure.message ?? 'The card could not be saved')));
     }, (_) => context.pop(true));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_existing == null ? 'New card' : 'Edit card')),
+      appBar: AppBar(),
       body: Form(
         key: _form,
-        child: SingleChildScrollView(
-          padding: AppLayout.pagePadding(context),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  SectionTitle(title: 'Topic', subtitle: 'Goes in ${widget.args.category.name}'),
-                  TextFormField(
-                    controller: _title,
-                    minLines: 2,
-                    maxLines: 5,
-                    maxLength: _maxTitle,
-                    textCapitalization: TextCapitalization.sentences,
-                    autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-                    validator: _validateTitle,
-                    decoration: const InputDecoration(hintText: 'Describe a time you changed your mind'),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  const SectionTitle(title: 'Level'),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: <Widget>[
-                      for (final (Difficulty d, String label) in const <(Difficulty, String)>[
-                        (Difficulty.beginner, 'Beginner'),
-                        (Difficulty.intermediate, 'Intermediate'),
-                        (Difficulty.advanced, 'Advanced'),
-                      ])
-                        ChoiceChip(label: Text(label), selected: _difficulty == d, onSelected: (_) => setState(() => _difficulty = d)),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  CardNotesEditor(controller: _notes),
-                ],
-              ),
+        child: PageBody(
+          children: <Widget>[
+            Semantics(header: true, child: Text(_existing == null ? 'New card' : 'Edit card', style: Theme.of(context).textTheme.titleLarge)),
+            const SizedBox(height: AppSpacing.xl),
+            SectionTitle(title: 'Prompt', subtitle: 'Goes in ${widget.args.category.name}'),
+            TextFormField(
+              controller: _title,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: _maxTitle,
+              style: Theme.of(context).textTheme.headlineMedium,
+              textCapitalization: TextCapitalization.sentences,
+              autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+              validator: _validateTitle,
+              decoration: const InputDecoration(hintText: 'Describe a time you changed your mind'),
             ),
-          ),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionTitle(title: 'Level'),
+            WordOptions<Difficulty>(
+              options: const <(Difficulty, String)>[
+                (Difficulty.beginner, 'Beginner'),
+                (Difficulty.intermediate, 'Intermediate'),
+                (Difficulty.advanced, 'Advanced'),
+              ],
+              selected: _difficulty,
+              onSelected: (Difficulty d) => setState(() => _difficulty = d),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            CardNotesEditor(controller: _notes),
+          ],
         ),
       ),
       bottomNavigationBar: BottomActionBar(
-        child: FilledButton(onPressed: _saving ? null : _save, child: const Text('Save card')),
+        child: FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save card')),
       ),
     );
   }

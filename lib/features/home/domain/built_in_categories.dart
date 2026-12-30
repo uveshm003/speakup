@@ -1,13 +1,11 @@
 /// Built-in deck categories (names must match [assets/data/cards.json]).
-///
-/// Their icons and colours are in `core/widgets/category_glyph.dart`.
 class BuiltInCategoryDef {
   const BuiltInCategoryDef({required this.name});
 
   final String name;
 }
 
-/// Ordered list for browse grid and category selection.
+/// In the order the library lists them.
 const List<BuiltInCategoryDef> kBuiltInBrowseCategories = <BuiltInCategoryDef>[
   BuiltInCategoryDef(name: 'Opinion & Debate'),
   BuiltInCategoryDef(name: 'Current Affairs'),
@@ -21,6 +19,3 @@ const List<BuiltInCategoryDef> kBuiltInBrowseCategories = <BuiltInCategoryDef>[
   BuiltInCategoryDef(name: 'Relationships & People'),
   BuiltInCategoryDef(name: 'Imagine & What If'),
 ];
-
-/// Sentinel for the home grid "My Categories" tile (not a JSON category name).
-const String kMyCategoriesGridId = '__my_categories__';

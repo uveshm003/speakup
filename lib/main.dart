@@ -30,9 +30,8 @@ Future<void> main() async {
 
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(<String>['Silero VAD'], await rootBundle.loadString('assets/coach/models/LICENSE-silero-vad.txt'));
-    yield LicenseEntryWithLineBreaks(<String>[
-      'Atkinson Hyperlegible Next',
-    ], await rootBundle.loadString('assets/fonts/OFL-AtkinsonHyperlegibleNext.txt'));
+    yield LicenseEntryWithLineBreaks(<String>['Literata'], await rootBundle.loadString('assets/fonts/OFL-Literata.txt'));
+    yield LicenseEntryWithLineBreaks(<String>['Hanken Grotesk'], await rootBundle.loadString('assets/fonts/OFL-HankenGrotesk.txt'));
   });
   if (kDebugMode) {
     Bloc.observer = AppBlocObserver();

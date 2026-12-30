@@ -4,86 +4,71 @@ import 'package:go_router/go_router.dart';
 
 import 'package:speakup/config/router/app_routes.dart';
 import 'package:speakup/config/theme/app_layout.dart';
-import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
+import 'package:speakup/core/widgets/loading_widget.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/card_draw_bloc.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/card_draw_event.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/card_draw_state.dart';
-import 'package:speakup/features/card_draw/presentation/models/card_detail_route_args.dart';
-import 'package:speakup/features/card_draw/presentation/widgets/flip_draw_card.dart';
+import 'package:speakup/features/card_draw/presentation/widgets/card_page.dart';
+import 'package:speakup/features/card_draw/presentation/widgets/save_card_button.dart';
 
-/// Card draw flow; expects [CardDrawBloc] above (provided by [GoRouter]).
+/// A card drawn at random; expects [CardDrawBloc] above (provided by the router).
 class CardDrawScreen extends StatelessWidget {
   const CardDrawScreen({super.key});
+
+  Future<void> _edit(BuildContext context, TopicCard card) async {
+    final CardDrawBloc bloc = context.read<CardDrawBloc>();
+    final TopicCard? updated = await editCardNotes(context, card);
+    if (updated != null && !bloc.isClosed) bloc.add(CardNotesEdited(updated));
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CardDrawBloc, CardDrawState>(
       builder: (BuildContext context, CardDrawState state) {
+        final CardDrawBloc bloc = context.read<CardDrawBloc>();
         final TopicCard? card = state.currentCard;
-        final bool showCard = card != null && state.status != CardDrawStatus.failure && state.status != CardDrawStatus.empty;
+        if (card == null || state.status == CardDrawStatus.failure || state.status == CardDrawStatus.empty) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: _Message(state: state),
+          );
+        }
+        void redraw() => bloc.add(const CardRedrawRequested());
         return Scaffold(
-          appBar: AppBar(title: const Text('Your card')),
-          body: showCard ? _Card(card: card, state: state) : _Message(state: state),
-          bottomNavigationBar: showCard
-              ? BottomActionBar(
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        flex: 2,
-                        child: OutlinedButton(
-                          onPressed: () => context.read<CardDrawBloc>().add(const CardRedrawRequested()),
-                          child: const Text('Redraw', maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        flex: 3,
-                        child: FilledButton(
-                          onPressed: () => context.push(AppRoutes.timerSetup, extra: card),
-                          child: const Text('Practice this', maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : null,
-        );
-      },
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.card, required this.state});
-
-  final TopicCard card;
-  final CardDrawState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final CardDrawBloc bloc = context.read<CardDrawBloc>();
-    return SingleChildScrollView(
-      padding: AppLayout.pagePadding(context),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: FlipDrawCard(
-            key: ValueKey<String>(card.cardId),
-            card: card,
-            isFavorite: state.isFavorite,
-            onFlipPhaseChanged: (bool animating) => bloc.add(CardDrawFlipPhaseChanged(animating)),
-            onToggleFavorite: () => bloc.add(CardFavoriteToggled(card.cardId)),
-            onRedraw: () => bloc.add(const CardRedrawRequested()),
-            onOpenDetail: () => context.push(
-              AppRoutes.cardDetail,
-              extra: CardDetailRouteArgs(card: card, drawBloc: bloc),
+          appBar: AppBar(
+            actions: <Widget>[
+              BarActions(
+                children: <Widget>[
+                  TextButton(onPressed: () => _edit(context, card), child: const Text('Edit notes')),
+                  SaveWord(saved: state.isFavorite, onPressed: () => bloc.add(CardFavoriteToggled(card.cardId))),
+                ],
+              ),
+            ],
+          ),
+          body: GestureDetector(
+            onHorizontalDragEnd: (DragEndDetails d) {
+              if (d.velocity.pixelsPerSecond.dx.abs() > 280) redraw();
+            },
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+              child: CardPage(key: ValueKey<String>(card.cardId), card: card, onEdit: () => _edit(context, card)),
             ),
           ),
-        ),
-      ),
+          bottomNavigationBar: BottomActionBar(
+            pageWidth: AppLayout.isWide(context) ? AppLayout.spreadWidth : null,
+            child: ActionPair(
+              primary: 'Speak on this',
+              onPrimary: () => context.push(AppRoutes.timerSetup, extra: card),
+              secondary: 'Draw another',
+              onSecondary: redraw,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -97,8 +82,7 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (state.status) {
       CardDrawStatus.failure => EmptyStateWidget(
-        icon: Icons.error_outline,
-        title: 'Could not draw a card',
+        title: 'A card could not be drawn.',
         subtitle: state.errorMessage,
         action: FilledButton(
           onPressed: () => context.read<CardDrawBloc>().add(CardDrawRequested(category: state.filterCategory, difficulty: state.filterDifficulty)),
@@ -106,12 +90,11 @@ class _Message extends StatelessWidget {
         ),
       ),
       CardDrawStatus.empty => EmptyStateWidget(
-        icon: Icons.sticky_note_2_outlined,
-        title: 'No cards match',
-        subtitle: 'Try another topic or difficulty.',
-        action: FilledButton(onPressed: () => context.pop(), child: const Text('Change topic')),
+        title: 'There are no cards here at this level.',
+        subtitle: 'Try another topic, or any level.',
+        action: FilledButton(onPressed: () => context.go(AppRoutes.topics), child: const Text('See the topics')),
       ),
-      _ => const Center(child: CircularProgressIndicator.adaptive()),
+      _ => const LoadingWidget(message: 'Drawing a card…'),
     };
   }
 }

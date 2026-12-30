@@ -2,27 +2,20 @@ import 'package:flutter/material.dart';
 
 import 'app_spacing.dart';
 
-/// Responsive helpers for wide layouts (tablets / desktop web).
+/// Where text starts and how wide it may run.
 abstract final class AppLayout {
   AppLayout._();
 
-  static bool isWide(BuildContext context) {
-    return MediaQuery.sizeOf(context).width > AppSpacing.wideBreakpoint;
-  }
+  static const double sideListWidth = 208;
+  static const double notesWidth = 400;
 
-  /// Extra horizontal inset on large screens.
-  static double horizontalPadding(BuildContext context) {
-    return isWide(context) ? AppSpacing.xxxl + AppSpacing.md : AppSpacing.lg;
-  }
+  /// Lines longer than this are tiring to read.
+  static const double readingWidth = 640;
 
-  /// Slight type ramp-up on wide viewports.
-  static double textScale(BuildContext context) {
-    return isWide(context) ? 1.05 : 1.0;
-  }
+  /// A prompt with its notes beside it.
+  static const double spreadWidth = 1080;
 
-  static EdgeInsets pagePadding(BuildContext context) {
-    final h = horizontalPadding(context);
-    final v = isWide(context) ? AppSpacing.xxl : AppSpacing.lg;
-    return EdgeInsets.symmetric(horizontal: h, vertical: v);
-  }
+  static bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width > AppSpacing.wideBreakpoint;
+
+  static double gutter(BuildContext context) => isWide(context) ? AppSpacing.xxl : AppSpacing.xl;
 }

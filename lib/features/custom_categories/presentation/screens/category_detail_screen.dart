@@ -3,15 +3,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:speakup/config/router/app_routes.dart';
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/core/widgets/app_card.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
-import 'package:speakup/core/widgets/difficulty_badge.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
+import 'package:speakup/core/widgets/loading_widget.dart';
+import 'package:speakup/core/widgets/page_body.dart';
+import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/swipe_to_delete.dart';
 import 'package:speakup/core/widgets/undo_snack_bar.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
+import 'package:speakup/core/widgets/prompt_text.dart';
 import 'package:speakup/features/custom_categories/domain/entities/custom_category.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_card_bloc.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_card_event.dart';
@@ -62,61 +63,51 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       builder: (BuildContext context, CustomCardState state) {
         return Scaffold(
           appBar: AppBar(
-            title: Text(widget.category.name),
             actions: <Widget>[
-              if (state.cards.isNotEmpty) IconButton(tooltip: 'Add a card', icon: const Icon(Icons.add), onPressed: _edit),
-              const SizedBox(width: AppSpacing.xs),
+              BarActions(
+                children: <Widget>[if (state.cards.isNotEmpty) TextButton(onPressed: _edit, child: const Text('Add a card'))],
+              ),
             ],
           ),
-          body: state.cards.isNotEmpty
-              ? SingleChildScrollView(
-                  padding: AppLayout.pagePadding(context),
-                  child: AppCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: <Widget>[
-                        for (final (int i, TopicCard card) in state.cards.indexed) ...<Widget>[
-                          if (i > 0) const Divider(),
-                          SwipeToDelete(
-                            id: card.cardId,
-                            onDelete: () => context.read<CustomCardBloc>().add(CardDeleteRequested(card.cardId)),
-                            child: ListTile(
-                              onTap: () => _edit(card),
-                              title: Text(card.title),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                                child: DifficultyBadge(difficulty: SpeakUpDifficulty.values.byName(card.difficulty.name)),
-                              ),
-                              trailing: const Icon(Icons.edit_outlined, semanticLabel: 'Edit'),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                )
-              : switch (state.status) {
-                  CustomCardStatus.success => EmptyStateWidget(
-                    icon: Icons.sticky_note_2_outlined,
-                    title: 'No cards in here yet',
-                    subtitle: 'Write a topic, and notes to go with it if you like.',
-                    action: FilledButton(onPressed: _edit, child: const Text('Add a card')),
-                  ),
-                  CustomCardStatus.failure => EmptyStateWidget(
-                    icon: Icons.error_outline,
-                    title: 'Could not load these cards',
-                    subtitle: state.errorMessage,
-                    action: FilledButton(onPressed: _load, child: const Text('Try again')),
-                  ),
-                  _ => const Center(child: CircularProgressIndicator()),
-                },
+          body: state.cards.isEmpty && state.status != CustomCardStatus.success && state.status != CustomCardStatus.failure
+              ? const LoadingWidget(message: 'Finding the cards…')
+              : PageBody(
+                  children: <Widget>[
+                    Semantics(header: true, child: Text(widget.category.name, style: Theme.of(context).textTheme.titleLarge)),
+                    const SizedBox(height: AppSpacing.sm),
+                    for (final TopicCard card in state.cards)
+                      SwipeToDelete(
+                        id: card.cardId,
+                        onDelete: () => context.read<CustomCardBloc>().add(CardDeleteRequested(card.cardId)),
+                        child: RuledRow(
+                          title: card.title,
+                          spoken: true,
+                          subtitle: difficultyName(card.difficulty),
+                          action: 'Edit',
+                          onTap: () => _edit(card),
+                        ),
+                      ),
+                    if (state.cards.isEmpty && state.status == CustomCardStatus.failure)
+                      EmptyStateWidget(
+                        fill: false,
+                        title: 'These cards could not be loaded.',
+                        subtitle: state.errorMessage,
+                        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+                      )
+                    else if (state.cards.isEmpty)
+                      EmptyStateWidget(
+                        fill: false,
+                        title: 'There are no cards in here yet.',
+                        subtitle: 'Write a prompt, and notes to go with it if you like.',
+                        action: FilledButton(onPressed: _edit, child: const Text('Add a card')),
+                      ),
+                  ],
+                ),
           bottomNavigationBar: state.cards.isEmpty
               ? null
               : BottomActionBar(
                   child: FilledButton(
-                    onPressed: () => context.push(
-                      Uri(path: AppRoutes.cardDraw, queryParameters: <String, String>{'category': 'custom:${widget.category.categoryId}'}).toString(),
-                    ),
+                    onPressed: () => context.push(AppRoutes.drawFrom(category: 'custom:${widget.category.categoryId}')),
                     child: const Text('Draw from this group'),
                   ),
                 ),

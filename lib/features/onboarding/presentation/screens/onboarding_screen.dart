@@ -4,24 +4,26 @@ import 'package:go_router/go_router.dart';
 
 import 'package:speakup/config/router/app_routes.dart';
 import 'package:speakup/config/router/router_refresh.dart';
+import 'package:speakup/config/theme/app_colors.dart';
 import 'package:speakup/config/theme/app_layout.dart';
-import 'package:speakup/config/theme/app_radius.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/config/theme/speakup_theme_extension.dart';
-import 'package:speakup/core/widgets/app_card.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
-import 'package:speakup/core/widgets/category_glyph.dart';
-import 'package:speakup/core/widgets/cue_card.dart';
+import 'package:speakup/core/widgets/prompt_text.dart';
+import 'package:speakup/core/widgets/voice_line.dart';
 import 'package:speakup/features/card_draw/domain/entities/vocab_word.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
 import 'package:speakup/features/settings/domain/entities/user_settings.dart';
 import 'package:speakup/features/settings/domain/repositories/settings_repository.dart';
 
 const List<({String title, String body, Widget example})> _kSteps = <({String title, String body, Widget example})>[
-  (title: 'Draw a card', body: 'Each one is a topic to speak on. There are eleven kinds, and you can write your own.', example: _TopicExample()),
-  (title: 'Take a minute', body: 'The card gives you points to cover and words to use. Read them, then begin.', example: _NotesExample()),
   (
-    title: 'Speak until time is up',
+    title: 'Get a prompt',
+    body: 'There is a new one every day, and hundreds more on eleven topics. You can write your own too.',
+    example: _TopicExample(),
+  ),
+  (title: 'Take a minute', body: 'Each prompt comes with points to cover and words to use. Read them, then begin.', example: _NotesExample()),
+  (
+    title: 'Speak until the time is up',
     body: 'You are recorded as you go, so you can hear yourself back. It stays on this device.',
     example: _TimerExample(),
   ),
@@ -68,7 +70,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_last) {
       _finish();
     } else {
-      _pages.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+      _pages.nextPage(duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic);
     }
   }
 
@@ -80,7 +82,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: <Widget>[
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppLayout.horizontalPadding(context), vertical: AppSpacing.xs),
+              padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter(context), vertical: AppSpacing.xs),
               child: Row(
                 children: <Widget>[
                   Expanded(child: Text('Step ${_page + 1} of ${_kSteps.length}', style: text.labelMedium)),
@@ -99,16 +101,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemCount: _kSteps.length,
                 itemBuilder: (BuildContext context, int i) => Center(
                   child: SingleChildScrollView(
-                    padding: AppLayout.pagePadding(context),
+                    padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter(context), vertical: AppSpacing.lg),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 480),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           ExcludeSemantics(child: _kSteps[i].example),
-                          const SizedBox(height: AppSpacing.xxxl),
-                          Text(_kSteps[i].title, style: text.displaySmall),
-                          const SizedBox(height: AppSpacing.md),
+                          const SizedBox(height: AppSpacing.xxl),
+                          Semantics(header: true, child: Text(_kSteps[i].title, style: text.titleLarge)),
+                          const SizedBox(height: AppSpacing.sm),
                           Text(_kSteps[i].body, style: text.bodyLarge),
                         ],
                       ),
@@ -131,14 +133,7 @@ class _TopicExample extends StatelessWidget {
   const _TopicExample();
 
   @override
-  Widget build(BuildContext context) {
-    final TextStyle style = Theme.of(context).textTheme.headlineMedium!.copyWith(height: 1.45);
-    return CueCard(
-      ruleStyle: style,
-      heading: const CategoryLabel(category: 'Storytelling & Personal'),
-      child: Text('Describe a time you changed your mind about something important.', style: style),
-    );
-  }
+  Widget build(BuildContext context) => const PromptText('Describe a time you changed your mind about something important.');
 }
 
 class _NotesExample extends StatelessWidget {
@@ -146,41 +141,66 @@ class _NotesExample extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          GuideList(guide: <String>['What you used to think', 'What made you doubt it', 'What you think now']),
-          SizedBox(height: AppSpacing.sm),
-          Divider(),
-          SizedBox(height: AppSpacing.sm),
-          VocabList(
-            words: <VocabWord>[VocabWord(word: 'reconsider', meaning: 'to think about a decision again')],
-          ),
-        ],
-      ),
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        GuideList(guide: <String>['What you used to think', 'What made you doubt it', 'What you think now']),
+        VocabList(
+          words: <VocabWord>[VocabWord(word: 'reconsider', meaning: 'to think about a decision again')],
+        ),
+      ],
     );
   }
 }
 
-class _TimerExample extends StatelessWidget {
+/// A piece of the speaking page, part of the way through a talk.
+class _TimerExample extends StatefulWidget {
   const _TimerExample();
 
   @override
+  State<_TimerExample> createState() => _TimerExampleState();
+}
+
+class _TimerExampleState extends State<_TimerExample> {
+  /// How loud each moment was, 0 to 9. The run of noughts is a pause.
+  static const String _talk = '375846293514300006841537';
+
+  final VoiceTrace _voice = VoiceTrace(steps: 60);
+
+  @override
+  void initState() {
+    super.initState();
+    for (int i = 0; i < _talk.length; i++) {
+      _voice.hear((i + 0.5) / _voice.steps, -45 + int.parse(_talk[i]) * 4.4);
+    }
+  }
+
+  @override
+  void dispose() {
+    _voice.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final SpeakUpThemeTokens tokens = SpeakUpThemeTokens.of(context);
-    return AppCard(
-      child: Column(
-        children: <Widget>[
-          FittedBox(child: Text('1:24', style: Theme.of(context).textTheme.displayLarge)),
-          const SizedBox(height: AppSpacing.md),
-          const LinearProgressIndicator(value: 0.7, minHeight: 4),
-          const SizedBox(height: AppSpacing.xl),
-          DecoratedBox(
-            decoration: BoxDecoration(color: tokens.live, borderRadius: BorderRadius.circular(AppRadius.full)),
-            child: SizedBox.square(dimension: 64, child: Icon(Icons.mic, size: 28, color: tokens.onLive)),
-          ),
-        ],
+    final TextTheme text = Theme.of(context).textTheme;
+    return ColoredBox(
+      color: AppColorsLive.ground,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            VoiceLine(trace: _voice),
+            const SizedBox(height: AppSpacing.sm),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text('1:12', style: text.titleLarge?.copyWith(fontSize: 64, height: 1.05, letterSpacing: -1, color: AppColorsLive.ink)),
+            ),
+            Text('left of 2 min', style: text.bodySmall?.copyWith(color: AppColorsLive.soft)),
+          ],
+        ),
       ),
     );
   }

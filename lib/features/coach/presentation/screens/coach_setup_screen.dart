@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/core/widgets/app_button.dart';
+import 'package:speakup/core/widgets/bottom_action_bar.dart';
+import 'package:speakup/core/widgets/page_body.dart';
+import 'package:speakup/core/widgets/ruled_row.dart';
+import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/word_tabs.dart';
 
 import '../../domain/entities/coach_profile.dart';
 import '../../domain/entities/coach_track.dart';
@@ -62,26 +65,37 @@ class _CoachSetupScreenState extends State<CoachSetupScreen> {
     context.pop();
   }
 
+  Future<void> _pickDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime? saved = _eventDate;
+    final DateTime? d = await showDatePicker(
+      context: context,
+      firstDate: today,
+      lastDate: now.add(const Duration(days: 365)),
+      // The saved date may have passed since; the picker refuses to open on a day before its first.
+      initialDate: saved == null || saved.isBefore(today) ? now.add(const Duration(days: 7)) : saved,
+    );
+    if (d != null && mounted) setState(() => _eventDate = d);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     final bool student = _track == CoachTrack.student;
     return Scaffold(
-      appBar: AppBar(title: const Text('About you')),
-      body: ListView(
-        padding: AppLayout.pagePadding(context),
+      appBar: AppBar(),
+      body: PageBody(
         children: <Widget>[
-          Text('Which fits you best?', style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.sm),
-          SegmentedButton<CoachTrack>(
-            segments: <ButtonSegment<CoachTrack>>[
-              for (final CoachTrack t in CoachTrack.values) ButtonSegment<CoachTrack>(value: t, label: Text(t.label)),
-            ],
-            selected: <CoachTrack>{_track},
-            onSelectionChanged: (Set<CoachTrack> s) => setState(() => _track = s.first),
+          Semantics(header: true, child: Text('About you', style: text.titleLarge)),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Which fits you best?', style: text.titleMedium),
+          WordOptions<CoachTrack>(
+            options: <(CoachTrack, String)>[for (final CoachTrack t in CoachTrack.values) (t, t.label)],
+            selected: _track,
+            onSelected: (CoachTrack t) => setState(() => _track = t),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(_track.description, style: theme.textTheme.bodySmall),
+          Text(_track.description, style: text.bodySmall),
           const SizedBox(height: AppSpacing.xl),
           TextField(
             controller: _role,
@@ -94,48 +108,38 @@ class _CoachSetupScreenState extends State<CoachSetupScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: student ? 'Where you want to work (optional)' : 'Your industry (optional)'),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          Text('What do you want to get better at?', style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xxl),
+          const SectionTitle(title: 'What do you want to get better at?', subtitle: 'Pick as many as you like.'),
           Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+            spacing: AppSpacing.xl,
             children: <Widget>[
               for (final String g in CoachGoals.all)
-                FilterChip(
-                  label: Text(g),
+                WordOption(
+                  label: g,
                   selected: _goals.contains(g),
-                  onSelected: (bool on) => setState(() => on ? _goals.add(g) : _goals.remove(g)),
+                  exclusive: false,
+                  onTap: () => setState(() => _goals.contains(g) ? _goals.remove(g) : _goals.add(g)),
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.xxl),
+          const SectionTitle(title: 'Is something coming up?'),
           TextField(
             controller: _event,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Something coming up? (optional)', hintText: 'Campus placement at an IT firm'),
+            decoration: const InputDecoration(labelText: 'What it is (optional)', hintText: 'Campus placement at an IT firm'),
             onChanged: (_) => setState(() {}),
           ),
           if (_event.text.trim().isNotEmpty)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_outlined),
-              title: Text(_eventDate == null ? 'Add the date' : MaterialLocalizations.of(context).formatMediumDate(_eventDate!)),
-              onTap: () async {
-                final DateTime now = DateTime.now();
-                final DateTime? d = await showDatePicker(
-                  context: context,
-                  firstDate: DateTime(now.year, now.month, now.day),
-                  lastDate: now.add(const Duration(days: 365)),
-                  initialDate: _eventDate ?? now.add(const Duration(days: 7)),
-                );
-                if (d != null) setState(() => _eventDate = d);
-              },
+            RuledRow(
+              title: _eventDate == null ? 'No date yet' : MaterialLocalizations.of(context).formatFullDate(_eventDate!),
+              action: _eventDate == null ? 'Add' : 'Change',
+              onTap: _pickDate,
             ),
-          const SizedBox(height: AppSpacing.xxl),
-          AppButton(label: 'Save', fullWidth: true, onPressed: _save),
-          const SizedBox(height: AppSpacing.xl),
         ],
+      ),
+      bottomNavigationBar: BottomActionBar(
+        child: FilledButton(onPressed: _save, child: const Text('Save')),
       ),
     );
   }

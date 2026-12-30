@@ -11,22 +11,18 @@ import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/card_draw_bloc.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/card_draw_event.dart';
-import 'package:speakup/features/card_draw/presentation/bloc/category_bloc.dart';
-import 'package:speakup/features/card_draw/presentation/bloc/category_event.dart';
 import 'package:speakup/features/card_draw/presentation/models/card_detail_route_args.dart';
 import 'package:speakup/features/card_draw/presentation/screens/card_detail_screen.dart';
 import 'package:speakup/features/card_draw/presentation/screens/card_draw_screen.dart';
-import 'package:speakup/features/card_draw/presentation/screens/category_select_screen.dart';
+import 'package:speakup/features/card_draw/presentation/screens/topics_screen.dart';
 import 'package:speakup/features/custom_categories/domain/entities/custom_category.dart';
-import 'package:speakup/features/custom_categories/domain/repositories/category_repository.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_card_bloc.dart';
-import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_bloc.dart';
-import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_event.dart';
 import 'package:speakup/features/custom_categories/presentation/models/create_card_route_args.dart';
 import 'package:speakup/features/custom_categories/presentation/screens/category_detail_screen.dart';
 import 'package:speakup/features/custom_categories/presentation/screens/create_card_screen.dart';
 import 'package:speakup/features/custom_categories/presentation/screens/my_categories_screen.dart';
 import 'package:speakup/features/favorites/presentation/screens/favorites_screen.dart';
+import 'package:speakup/features/history/presentation/screens/calendar_screen.dart';
 import 'package:speakup/features/history/presentation/screens/history_screen.dart';
 import 'package:speakup/features/home/presentation/screens/home_screen.dart';
 import 'package:speakup/features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -43,6 +39,7 @@ import 'package:speakup/features/splash/presentation/screens/splash_screen.dart'
 import 'package:speakup/features/challenges/presentation/screens/challenges_screen.dart';
 import 'package:speakup/features/challenges/presentation/screens/challenge_detail_screen.dart';
 import 'package:speakup/features/coach/presentation/coach_routes.dart';
+import 'package:speakup/features/coach/presentation/screens/coach_takes_screen.dart';
 
 import 'app_routes.dart';
 import 'router_refresh.dart';
@@ -52,22 +49,17 @@ export 'router_refresh.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-CustomTransitionPage<void> _fadeTabPage(GoRouterState state, Widget child) {
-  return CustomTransitionPage<void>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: const Duration(milliseconds: 220),
-    transitionsBuilder: (BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-      return FadeTransition(opacity: animation, child: child);
-    },
-  );
-}
+/// Tabs and the words under them switch at once: the content is what changed, not the place.
+Page<void> _tabPage(GoRouterState state, Widget child) => NoTransitionPage<void>(key: state.pageKey, child: child);
+
+GoRoute _tab(String path, Widget child, {List<RouteBase> routes = const <RouteBase>[]}) =>
+    GoRoute(path: path, pageBuilder: (BuildContext context, GoRouterState state) => _tabPage(state, child), routes: routes);
 
 CustomTransitionPage<void> _slideForwardPage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 320),
+    transitionDuration: const Duration(milliseconds: 220),
     transitionsBuilder: (BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
       return SlideTransition(
         position: Tween<Offset>(
@@ -142,27 +134,9 @@ final GoRouter appRouter = GoRouter(
               path: AppRoutes.home,
               name: 'home',
               pageBuilder: (BuildContext context, GoRouterState state) {
-                return _fadeTabPage(state, const HomeScreen());
+                return _tabPage(state, const HomeScreen());
               },
               routes: <RouteBase>[
-                GoRoute(
-                  path: 'category-select',
-                  parentNavigatorKey: rootNavigatorKey,
-                  pageBuilder: (BuildContext context, GoRouterState state) {
-                    final Map<String, String> q = state.uri.queryParameters;
-                    return _slideForwardPage(
-                      state,
-                      BlocProvider<CategoryBloc>(
-                        create: (BuildContext context) => CategoryBloc(
-                          cardRepository: context.read<CardRepository>(),
-                          categoryRepository: context.read<CategoryRepository>(),
-                          initialCategoryKey: q['category'],
-                        )..add(const CategoryLoadRequested()),
-                        child: CategorySelectScreen(quickDraw: q['quickDraw'] == 'true'),
-                      ),
-                    );
-                  },
-                ),
                 GoRoute(
                   path: 'card-draw',
                   parentNavigatorKey: rootNavigatorKey,
@@ -188,11 +162,10 @@ final GoRouter appRouter = GoRouter(
                   parentNavigatorKey: rootNavigatorKey,
                   pageBuilder: (BuildContext context, GoRouterState state) {
                     final TopicCard? card = CardDetailRouteArgs.cardFromExtra(state.extra);
-                    final CardDrawBloc? drawBloc = CardDetailRouteArgs.drawBlocFromExtra(state.extra);
                     if (card == null) {
                       return _slideForwardPage(state, const Scaffold(body: Center(child: Text('No card to display'))));
                     }
-                    return _slideForwardPage(state, CardDetailScreen(card: card, drawBloc: drawBloc));
+                    return _slideForwardPage(state, CardDetailScreen(card: card));
                   },
                 ),
                 GoRoute(
@@ -241,115 +214,83 @@ final GoRouter appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: <RouteBase>[
-            GoRoute(
-              path: AppRoutes.favorites,
-              name: 'favorites',
-              pageBuilder: (BuildContext context, GoRouterState state) {
-                return _fadeTabPage(state, const FavoritesScreen());
-              },
+            _tab(
+              AppRoutes.coach,
+              CoachRoutes.hub(),
+              routes: CoachRoutes.routes(parent: rootNavigatorKey, page: _slideForwardPage),
             ),
           ],
         ),
         StatefulShellBranch(
           routes: <RouteBase>[
-            GoRoute(
-              path: AppRoutes.history,
-              name: 'history',
-              pageBuilder: (BuildContext context, GoRouterState state) {
-                return _fadeTabPage(state, const HistoryScreen());
-              },
+            _tab(AppRoutes.topics, const TopicsScreen()),
+            _tab(AppRoutes.saved, const FavoritesScreen()),
+            _tab(
+              AppRoutes.myCards,
+              const MyCategoriesScreen(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'detail',
+                  parentNavigatorKey: rootNavigatorKey,
+                  pageBuilder: (BuildContext context, GoRouterState state) {
+                    final Object? extra = state.extra;
+                    if (extra is! CustomCategory) {
+                      return _slideForwardPage(state, const Scaffold(body: Center(child: Text('Category not found'))));
+                    }
+                    return _slideForwardPage(
+                      state,
+                      BlocProvider<CustomCardBloc>(
+                        create: (BuildContext context) => CustomCardBloc(cardRepository: context.read<CardRepository>()),
+                        child: CategoryDetailScreen(category: extra),
+                      ),
+                    );
+                  },
+                ),
+                GoRoute(
+                  path: 'create-card',
+                  parentNavigatorKey: rootNavigatorKey,
+                  pageBuilder: (BuildContext context, GoRouterState state) {
+                    final Object? extra = state.extra;
+                    if (extra is! CreateCardRouteArgs) {
+                      return _slideForwardPage(state, const Scaffold(body: Center(child: Text('Missing card arguments'))));
+                    }
+                    return _slideForwardPage(state, CreateCardScreen(args: extra));
+                  },
+                ),
+              ],
+            ),
+            _tab(
+              AppRoutes.challenges,
+              const ChallengesScreen(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'detail',
+                  parentNavigatorKey: rootNavigatorKey,
+                  pageBuilder: (BuildContext context, GoRouterState state) {
+                    final Object? extra = state.extra;
+                    if (extra is! ChallengeDetailArgs) {
+                      return _slideForwardPage(state, const Scaffold(body: Center(child: Text('Challenge not found'))));
+                    }
+                    return _slideForwardPage(state, ChallengeDetailScreen(args: extra));
+                  },
+                ),
+              ],
             ),
           ],
         ),
-        // ── 4th tab: Challenges ────────────────────────────────────────────
         StatefulShellBranch(
           routes: <RouteBase>[
-            GoRoute(
-              path: AppRoutes.challenges,
-              name: 'challenges',
-              pageBuilder: (BuildContext context, GoRouterState state) {
-                return _fadeTabPage(state, const ChallengesScreen());
-              },
-            ),
-          ],
-        ),
-        // ── 5th tab: Settings ──────────────────────────────────────────────
-        StatefulShellBranch(
-          routes: <RouteBase>[
-            GoRoute(
-              path: AppRoutes.settings,
-              name: 'settings',
-              pageBuilder: (BuildContext context, GoRouterState state) {
-                return _fadeTabPage(state, const SettingsScreen());
-              },
-            ),
+            _tab(AppRoutes.sessions, const HistoryScreen()),
+            _tab(AppRoutes.calendar, const CalendarScreen()),
+            _tab(AppRoutes.coachTakes, const CoachTakesScreen()),
           ],
         ),
       ],
     ),
     GoRoute(
-      path: '/custom-categories',
+      path: AppRoutes.settings,
       parentNavigatorKey: rootNavigatorKey,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        return _slideForwardPage(
-          state,
-          BlocProvider<CustomCategoryBloc>(
-            create: (BuildContext context) =>
-                CustomCategoryBloc(categoryRepository: context.read<CategoryRepository>(), cardRepository: context.read<CardRepository>())
-                  ..add(const CategoriesLoadRequested()),
-            child: const MyCategoriesScreen(),
-          ),
-        );
-      },
-      routes: <RouteBase>[
-        GoRoute(
-          path: 'detail',
-          parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (BuildContext context, GoRouterState state) {
-            final Object? extra = state.extra;
-            if (extra is! CustomCategory) {
-              return _slideForwardPage(state, const Scaffold(body: Center(child: Text('Category not found'))));
-            }
-            return _slideForwardPage(
-              state,
-              BlocProvider<CustomCardBloc>(
-                create: (BuildContext context) => CustomCardBloc(cardRepository: context.read<CardRepository>()),
-                child: CategoryDetailScreen(category: extra),
-              ),
-            );
-          },
-        ),
-        GoRoute(
-          path: 'create-card',
-          parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (BuildContext context, GoRouterState state) {
-            final Object? extra = state.extra;
-            if (extra is! CreateCardRouteArgs) {
-              return _slideForwardPage(state, const Scaffold(body: Center(child: Text('Missing card arguments'))));
-            }
-            return _slideForwardPage(state, CreateCardScreen(args: extra));
-          },
-        ),
-      ],
-    ),
-    // ── Challenge detail (push over bottom nav) ──────────────────────────
-    GoRoute(
-      path: AppRoutes.challengeDetail,
-      parentNavigatorKey: rootNavigatorKey,
-      pageBuilder: (BuildContext context, GoRouterState state) {
-        final Object? extra = state.extra;
-        if (extra is! ChallengeDetailArgs) {
-          return _slideForwardPage(state, const Scaffold(body: Center(child: Text('Challenge not found'))));
-        }
-        return _slideForwardPage(state, ChallengeDetailScreen(args: extra));
-      },
-    ),
-    // ── Speaking coach (push over bottom nav) ────────────────────────────
-    GoRoute(
-      path: AppRoutes.coach,
-      parentNavigatorKey: rootNavigatorKey,
-      pageBuilder: (BuildContext context, GoRouterState state) => _slideForwardPage(state, CoachRoutes.hub()),
-      routes: CoachRoutes.routes(parent: rootNavigatorKey, page: _slideForwardPage),
+      pageBuilder: (BuildContext context, GoRouterState state) => _slideForwardPage(state, const SettingsScreen()),
     ),
   ],
 );

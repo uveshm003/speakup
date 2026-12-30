@@ -3,27 +3,28 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/router/app_routes.dart';
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/core/widgets/app_card.dart';
-import 'package:speakup/core/widgets/category_glyph.dart';
+import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
-import 'package:speakup/core/widgets/page_header.dart';
+import 'package:speakup/core/widgets/loading_widget.dart';
+import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/recording_player_sheet.dart';
-import 'package:speakup/core/widgets/section_title.dart';
-import 'package:speakup/core/widgets/shimmer_widget.dart';
-import 'package:speakup/core/widgets/stat_strip.dart';
+import 'package:speakup/core/widgets/spoken_time.dart';
 import 'package:speakup/core/widgets/swipe_to_delete.dart';
 import 'package:speakup/core/widgets/undo_snack_bar.dart';
+import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
+import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
+import 'package:speakup/features/card_draw/presentation/models/card_detail_route_args.dart';
 import 'package:speakup/features/history/presentation/bloc/history_bloc.dart';
 import 'package:speakup/features/history/presentation/bloc/history_event.dart';
 import 'package:speakup/features/history/presentation/bloc/history_state.dart';
-import 'package:speakup/features/history/presentation/widgets/activity_calendar.dart';
+import 'package:speakup/features/history/presentation/widgets/progress_header.dart';
 import 'package:speakup/features/practice/domain/entities/practice_session.dart';
 import 'package:speakup/features/practice/presentation/utils/practice_format.dart';
 
-/// History tab: totals, the calendar, and every session by day.
+/// Progress, Sessions: every session by day, each with a line as long as the time spoken.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -33,6 +34,7 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   final TextEditingController _search = TextEditingController();
+  bool _searching = false;
 
   @override
   void dispose() {
@@ -56,102 +58,73 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  void _toggleSearch() => setState(() {
+    _searching = !_searching;
+    _search.clear();
+  });
+
   @override
   Widget build(BuildContext context) {
-    final EdgeInsets pad = AppLayout.pagePadding(context);
-
-    return BlocConsumer<HistoryBloc, HistoryState>(
-      listenWhen: (HistoryState p, HistoryState c) =>
-          (c.pendingDeletion != null && c.pendingDeletion != p.pendingDeletion) || (c.errorMessage != null && c.errorMessage != p.errorMessage),
-      listener: _onState,
-      builder: (BuildContext context, HistoryState state) {
-        if (state.allSessions.isEmpty && state.status == HistoryStatus.failure) {
-          return Scaffold(
-            body: EmptyStateWidget(
-              icon: Icons.error_outline,
-              title: 'Could not load your history',
-              subtitle: state.errorMessage,
-              action: FilledButton(onPressed: () => context.read<HistoryBloc>().add(const HistoryLoadRequested()), child: const Text('Try again')),
-            ),
-          );
-        }
-        if (state.allSessions.isEmpty && state.status != HistoryStatus.success) {
-          return const Scaffold(body: SafeArea(child: ShimmerListPlaceholder(itemCount: 6, itemHeight: 80)));
-        }
-
-        final List<PracticeSession> sessions = _matching(state.logSessions);
-        return Scaffold(
-          body: CustomScrollView(
-            slivers: <Widget>[
-              const PageHeader(title: 'History'),
-              if (state.allSessions.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: EmptyStateWidget(
-                    icon: Icons.calendar_month_outlined,
-                    title: 'Nothing here yet',
-                    subtitle: 'Sessions you finish are listed here, with their recordings.',
-                    action: FilledButton(onPressed: () => context.push(AppRoutes.categorySelect), child: const Text('Draw a card')),
-                  ),
-                )
-              else ...<Widget>[
-                SliverPadding(
-                  padding: pad.copyWith(bottom: 0),
-                  sliver: SliverList.list(
-                    children: <Widget>[
-                      StatStrip(
-                        stats: <({String value, String label})>[
-                          (value: '${state.currentStreak}', label: 'day streak'),
-                          (value: '${state.totalSessions}', label: state.totalSessions == 1 ? 'session' : 'sessions'),
-                          (value: '${state.totalPracticeMinutes}', label: state.totalPracticeMinutes == 1 ? 'minute' : 'minutes'),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      ActivityCalendar(counts: state.sessionsPerDayKey),
-                      const SizedBox(height: AppSpacing.xl),
-                      TextField(
-                        controller: _search,
-                        textInputAction: TextInputAction.search,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          hintText: 'Search sessions',
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: _search.text.isEmpty
-                              ? null
-                              : IconButton(tooltip: 'Clear search', icon: const Icon(Icons.close), onPressed: () => setState(_search.clear)),
-                        ),
-                      ),
-                    ],
-                  ),
+    return Scaffold(
+      body: SafeArea(
+        child: BlocConsumer<HistoryBloc, HistoryState>(
+          listenWhen: (HistoryState p, HistoryState c) =>
+              (c.pendingDeletion != null && c.pendingDeletion != p.pendingDeletion) || (c.errorMessage != null && c.errorMessage != p.errorMessage),
+          listener: _onState,
+          builder: (BuildContext context, HistoryState state) {
+            if (state.allSessions.isEmpty && state.status != HistoryStatus.success && state.status != HistoryStatus.failure) {
+              return const LoadingWidget(message: 'Finding your sessions…');
+            }
+            final List<PracticeSession> sessions = _matching(state.logSessions);
+            return PageBody(
+              centered: false,
+              children: <Widget>[
+                ProgressHeader(
+                  current: AppRoutes.sessions,
+                  action: state.allSessions.isEmpty
+                      ? null
+                      : TextButton(onPressed: _toggleSearch, child: Text(_searching ? 'Close search' : 'Search')),
                 ),
-                if (sessions.isEmpty)
-                  const SliverToBoxAdapter(
-                    child: EmptyStateWidget(icon: Icons.search_off, title: 'No sessions match', subtitle: 'Try part of a card or a topic.'),
-                  ),
-                for (final (DateTime day, List<PracticeSession> list) in _byDay(sessions))
-                  SliverPadding(
-                    key: ValueKey<DateTime>(day),
-                    padding: pad.copyWith(top: AppSpacing.xxl, bottom: 0),
-                    sliver: SliverList.list(
-                      children: <Widget>[
-                        SectionTitle(title: _dayLabel(day)),
-                        AppCard(
-                          padding: EdgeInsets.zero,
-                          child: Column(
-                            children: <Widget>[
-                              for (int i = 0; i < list.length; i++) ...<Widget>[if (i > 0) const Divider(), _SessionRow(session: list[i])],
-                            ],
-                          ),
-                        ),
-                      ],
+                if (_searching)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+                    child: TextField(
+                      controller: _search,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(labelText: 'A prompt or a topic'),
                     ),
                   ),
-                const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.huge)),
+                if (state.allSessions.isEmpty && state.status == HistoryStatus.failure)
+                  EmptyStateWidget(
+                    fill: false,
+                    title: 'Your sessions could not be loaded.',
+                    subtitle: state.errorMessage,
+                    action: FilledButton(
+                      onPressed: () => context.read<HistoryBloc>().add(const HistoryLoadRequested()),
+                      child: const Text('Try again'),
+                    ),
+                  )
+                else if (state.allSessions.isEmpty)
+                  EmptyStateWidget(
+                    fill: false,
+                    title: 'Your first session will show up here.',
+                    subtitle: 'So will its recording, to listen back to.',
+                    action: FilledButton(onPressed: () => context.go(AppRoutes.home), child: const Text("Go to today's prompt")),
+                  )
+                else if (sessions.isEmpty)
+                  EmptyStateWidget(fill: false, title: 'No session matches “${_search.text.trim()}”.', subtitle: 'Try part of a prompt or a topic.'),
+                for (final (DateTime day, List<PracticeSession> list) in _byDay(sessions)) ...<Widget>[
+                  Semantics(header: true, child: Text(_dayLabel(day), style: Theme.of(context).textTheme.labelSmall)),
+                  for (final PracticeSession s in list) _SessionRow(key: ValueKey<String>(s.sessionId), session: s),
+                  const SizedBox(height: AppSpacing.md),
+                ],
               ],
-            ],
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -170,32 +143,66 @@ String _dayLabel(DateTime day) {
   final DateTime now = DateTime.now();
   if (day == DateTime(now.year, now.month, now.day)) return 'Today';
   if (day == DateTime(now.year, now.month, now.day - 1)) return 'Yesterday';
-  return day.year == now.year ? DateFormat.MMMEd().format(day) : DateFormat.yMMMEd().format(day);
+  return day.year == now.year ? DateFormat('EEEE d MMMM').format(day) : DateFormat('EEEE d MMMM y').format(day);
 }
 
 class _SessionRow extends StatelessWidget {
-  const _SessionRow({required this.session});
+  const _SessionRow({required this.session, super.key});
 
   final PracticeSession session;
+
+  /// Opens the card, so it can be spoken on again.
+  Future<void> _open(BuildContext context) async {
+    final result = await context.read<CardRepository>().getByCardId(session.cardId);
+    if (!context.mounted) return;
+    result.fold(
+      (_) => ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('That card is no longer in your library.'))),
+      (TopicCard card) => context.push(AppRoutes.cardDetail, extra: CardDetailRouteArgs(card: card)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final bool recorded = session.recordingPath?.isNotEmpty ?? false;
-    final String details = <String>[
-      DateFormat.jm().format(session.completedAt.toLocal()),
-      formatPracticeDurationLabel(session.durationSeconds),
-      if (!session.wasCompleted) 'stopped early',
-    ].join(', ');
-
     return SwipeToDelete(
       id: session.sessionId,
       onDelete: () => context.read<HistoryBloc>().add(SessionDeleted(session.sessionId)),
-      child: ListTile(
-        onTap: recorded ? () => RecordingPlayerSheet.show(context, session) : null,
-        leading: CategoryGlyph(category: session.category, size: 36),
-        title: Text(session.cardTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(details),
-        trailing: recorded ? const Icon(Icons.play_arrow, semanticLabel: 'Play recording') : null,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => _open(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(session.cardTitle, style: Theme.of(context).textTheme.headlineSmall),
+                      const SizedBox(height: AppSpacing.sm),
+                      SpokenLine(
+                        seconds: session.durationSeconds,
+                        cutShort: !session.wasCompleted,
+                        label: '${formatPracticeDurationLabel(session.durationSeconds)}${session.wasCompleted ? '' : ', stopped early'}',
+                      ),
+                    ],
+                  ),
+                ),
+                if (recorded)
+                  Flush.right(
+                    child: TextButton(
+                      style: AppTheme.accentText(context),
+                      onPressed: () => RecordingPlayerSheet.show(context, session),
+                      child: const Text('Play'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

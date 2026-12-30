@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/ai/models/model_catalog.dart';
 import 'package:speakup/core/ai/models/model_manager.dart';
+import 'package:speakup/core/widgets/ruled_row.dart';
 
 import '../bloc/coach_bloc.dart';
 import '../bloc/coach_event.dart';
@@ -16,32 +19,30 @@ class ModelTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return BlocBuilder<CoachBloc, CoachState>(
       buildWhen: (CoachState a, CoachState b) => a.model(spec.id) != b.model(spec.id),
       builder: (BuildContext context, CoachState state) {
         final ModelState m = state.model(spec.id);
         final CoachBloc bloc = context.read<CoachBloc>();
         Widget trailing;
-        String subtitle = '${spec.description}\n${spec.sizeLabel}';
+        String subtitle = '${spec.description} ${spec.sizeLabel}.';
         switch (m.phase) {
           case ModelPhase.unsupported:
-            trailing = const Icon(Icons.block);
+            trailing = const SizedBox.shrink();
             subtitle = m.message;
           case ModelPhase.notInstalled:
           case ModelPhase.failed:
             trailing = TextButton(
+              style: AppTheme.accentText(context),
               onPressed: () => bloc.add(CoachModelInstallRequested(spec)),
               child: Text(m.phase == ModelPhase.failed ? 'Retry' : 'Download'),
             );
-            if (m.phase == ModelPhase.failed) subtitle = '${m.message}\n${spec.sizeLabel}';
+            if (m.phase == ModelPhase.failed) subtitle = '${m.message} ${spec.sizeLabel}.';
           case ModelPhase.downloading:
             trailing = TextButton(onPressed: () => bloc.add(CoachModelCancelRequested(spec.id)), child: const Text('Cancel'));
             subtitle = 'Downloading ${(m.progress * 100).round()}% of ${spec.sizeLabel}';
           case ModelPhase.installed:
-            trailing = IconButton(
-              tooltip: 'Delete ${spec.title}',
-              icon: const Icon(Icons.delete_outline),
+            trailing = TextButton(
               onPressed: () async {
                 final bool? ok = await showDialog<bool>(
                   context: context,
@@ -50,37 +51,26 @@ class ModelTile extends StatelessWidget {
                     content: Text('This frees ${spec.sizeLabel}. You can download it again later.'),
                     actions: <Widget>[
                       TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
-                      TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+                      FilledButton(style: AppTheme.destructiveButton(c), onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
                     ],
                   ),
                 );
                 if (ok ?? false) bloc.add(CoachModelDeleteRequested(spec.id));
               },
+              child: Text('Delete', semanticsLabel: 'Delete ${spec.title}'),
             );
-            subtitle = 'Downloaded · ${spec.sizeLabel}';
+            subtitle = 'Downloaded, ${spec.sizeLabel}';
         }
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(spec.title, style: theme.textTheme.titleMedium),
-                        Text(subtitle, style: theme.textTheme.bodySmall),
-                      ],
-                    ),
-                  ),
-                  trailing,
-                ],
-              ),
-              if (m.phase == ModelPhase.downloading) LinearProgressIndicator(value: m.progress == 0 ? null : m.progress),
-            ],
-          ),
+        return RuledRow(
+          title: spec.title,
+          subtitle: subtitle,
+          trailing: Flush.right(child: trailing),
+          below: m.phase == ModelPhase.downloading
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: LinearProgressIndicator(value: m.progress == 0 ? null : m.progress),
+                )
+              : null,
         );
       },
     );
@@ -112,7 +102,7 @@ class CoachPromptListener extends StatelessWidget {
             content: Text('${spec.title} is ${spec.sizeLabel}. Download it over mobile data?'),
             actions: <Widget>[
               TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Wait for Wi-Fi')),
-              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Download')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Download')),
             ],
           ),
         );

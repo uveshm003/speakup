@@ -15,36 +15,29 @@ abstract final class AppTheme {
     tokens: SpeakUpThemeTokens.light,
     scheme: const ColorScheme(
       brightness: Brightness.light,
-      primary: AppColorsLight.ink,
-      onPrimary: AppColorsLight.onInk,
-      primaryContainer: AppColorsLight.cardStrong,
-      onPrimaryContainer: AppColorsLight.ink,
+      primary: AppColorsLight.claret,
+      onPrimary: AppColorsLight.onClaret,
+      primaryContainer: AppColorsLight.claret,
+      onPrimaryContainer: AppColorsLight.onClaret,
       secondary: AppColorsLight.inkSoft,
-      onSecondary: AppColorsLight.onInk,
-      secondaryContainer: AppColorsLight.cardStrong,
+      onSecondary: AppColorsLight.paper,
+      secondaryContainer: AppColorsLight.mistStrong,
       onSecondaryContainer: AppColorsLight.ink,
-      tertiary: AppColorsLight.live,
-      onTertiary: AppColorsLight.onLive,
-      tertiaryContainer: AppColorsLight.liveContainer,
-      onTertiaryContainer: AppColorsLight.onLiveContainer,
       error: AppColorsLight.error,
       onError: AppColorsLight.onError,
-      errorContainer: AppColorsLight.errorContainer,
-      onErrorContainer: AppColorsLight.onErrorContainer,
-      surface: AppColorsLight.desk,
+      surface: AppColorsLight.paper,
       onSurface: AppColorsLight.ink,
       onSurfaceVariant: AppColorsLight.inkSoft,
-      surfaceContainerLowest: AppColorsLight.card,
-      surfaceContainerLow: AppColorsLight.card,
-      surfaceContainer: AppColorsLight.card,
-      surfaceContainerHigh: AppColorsLight.cardMuted,
-      surfaceContainerHighest: AppColorsLight.cardStrong,
-      outline: AppColorsLight.borderStrong,
-      outlineVariant: AppColorsLight.border,
-      shadow: AppColorsLight.ink,
+      surfaceContainerLowest: AppColorsLight.paper,
+      surfaceContainerLow: AppColorsLight.paper,
+      surfaceContainer: AppColorsLight.mist,
+      surfaceContainerHigh: AppColorsLight.mist,
+      surfaceContainerHighest: AppColorsLight.mistStrong,
+      outline: AppColorsLight.lineStrong,
+      outlineVariant: AppColorsLight.line,
       inverseSurface: AppColorsLight.ink,
-      onInverseSurface: AppColorsLight.onInk,
-      inversePrimary: AppColorsLight.rule,
+      onInverseSurface: AppColorsLight.paper,
+      inversePrimary: AppColorsDark.claret,
       surfaceTint: Colors.transparent,
     ),
   );
@@ -53,72 +46,68 @@ abstract final class AppTheme {
     tokens: SpeakUpThemeTokens.dark,
     scheme: const ColorScheme(
       brightness: Brightness.dark,
-      primary: AppColorsDark.ink,
-      onPrimary: AppColorsDark.onInk,
-      primaryContainer: AppColorsDark.cardStrong,
-      onPrimaryContainer: AppColorsDark.ink,
+      primary: AppColorsDark.claret,
+      onPrimary: AppColorsDark.onClaret,
+      primaryContainer: AppColorsDark.claretFill,
+      onPrimaryContainer: AppColorsDark.onClaretFill,
       secondary: AppColorsDark.inkSoft,
-      onSecondary: AppColorsDark.onInk,
-      secondaryContainer: AppColorsDark.cardStrong,
+      onSecondary: AppColorsDark.paper,
+      secondaryContainer: AppColorsDark.mistStrong,
       onSecondaryContainer: AppColorsDark.ink,
-      tertiary: AppColorsDark.live,
-      onTertiary: AppColorsDark.onLive,
-      tertiaryContainer: AppColorsDark.liveContainer,
-      onTertiaryContainer: AppColorsDark.onLiveContainer,
       error: AppColorsDark.error,
       onError: AppColorsDark.onError,
-      errorContainer: AppColorsDark.errorContainer,
-      onErrorContainer: AppColorsDark.onErrorContainer,
-      surface: AppColorsDark.desk,
+      surface: AppColorsDark.paper,
       onSurface: AppColorsDark.ink,
       onSurfaceVariant: AppColorsDark.inkSoft,
-      surfaceContainerLowest: AppColorsDark.card,
-      surfaceContainerLow: AppColorsDark.card,
-      surfaceContainer: AppColorsDark.card,
-      surfaceContainerHigh: AppColorsDark.cardMuted,
-      surfaceContainerHighest: AppColorsDark.cardStrong,
-      outline: AppColorsDark.borderStrong,
-      outlineVariant: AppColorsDark.border,
-      shadow: Colors.black,
+      surfaceContainerLowest: AppColorsDark.paper,
+      surfaceContainerLow: AppColorsDark.paper,
+      surfaceContainer: AppColorsDark.mist,
+      surfaceContainerHigh: AppColorsDark.mist,
+      surfaceContainerHighest: AppColorsDark.mistStrong,
+      outline: AppColorsDark.lineStrong,
+      outlineVariant: AppColorsDark.line,
       inverseSurface: AppColorsDark.ink,
-      onInverseSurface: AppColorsDark.onInk,
-      inversePrimary: AppColorsDark.onInk,
+      onInverseSurface: AppColorsDark.paper,
+      inversePrimary: AppColorsLight.claret,
       surfaceTint: Colors.transparent,
     ),
   );
 
-  /// The one red button: starts speaking.
-  static ButtonStyle liveButton(BuildContext context) {
-    final SpeakUpThemeTokens tokens = SpeakUpThemeTokens.of(context);
-    return FilledButton.styleFrom(backgroundColor: tokens.live, foregroundColor: tokens.onLive);
-  }
-
+  /// For the button that confirms a deletion.
   static ButtonStyle destructiveButton(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError);
   }
 
+  /// A text button that is the way forward on its row, such as "Continue" or "Open".
+  static ButtonStyle accentText(BuildContext context) => TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.primary);
+
   static ThemeData _build({required ColorScheme scheme, required SpeakUpThemeTokens tokens}) {
     final TextTheme text = AppTextStyles.textTheme(ink: scheme.onSurface, inkSoft: scheme.onSurfaceVariant);
-    final RoundedRectangleBorder shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md));
-    const Size buttonSize = Size(64, 52);
+    final RoundedRectangleBorder control = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control));
+    const Size buttonSize = Size(64, 56);
     const EdgeInsets buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.md);
+    // Sheets and dialogs are ruled off from the page with a line of ink, not raised above it.
+    final Border overlay = Border(top: BorderSide(color: scheme.onSurface, width: 2));
 
-    OutlineInputBorder field(Color color, [double width = 1]) {
-      return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: BorderSide(color: color, width: width),
-      );
-    }
+    UnderlineInputBorder field(Color color) => UnderlineInputBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.control)),
+      borderSide: BorderSide(color: color, width: 2),
+    );
 
     return ThemeData(
       useMaterial3: true,
       brightness: scheme.brightness,
       colorScheme: scheme,
-      fontFamily: AppTextStyles.family,
+      fontFamily: AppTextStyles.app,
       textTheme: text,
-      scaffoldBackgroundColor: tokens.pageBackground,
+      scaffoldBackgroundColor: scheme.surface,
       extensions: <ThemeExtension<dynamic>>[tokens],
+      splashFactory: InkRipple.splashFactory,
+      splashColor: scheme.primary.withValues(alpha: 0.08),
+      highlightColor: scheme.primary.withValues(alpha: 0.05),
+      focusColor: scheme.primary.withValues(alpha: 0.14),
+      hoverColor: scheme.primary.withValues(alpha: 0.05),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
           TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
@@ -127,162 +116,123 @@ abstract final class AppTheme {
         },
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: tokens.pageBackground,
+        backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: text.titleLarge,
-        shape: Border(bottom: BorderSide(color: tokens.border)),
-      ),
-      cardTheme: CardThemeData(
-        color: tokens.cardBackground,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: shape.copyWith(side: BorderSide(color: tokens.border)),
+        titleSpacing: 0,
+        toolbarHeight: 64,
+        titleTextStyle: text.titleMedium,
+        actionsPadding: const EdgeInsets.only(right: AppSpacing.md),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: buttonSize, padding: buttonPadding, shape: shape, textStyle: text.labelLarge),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primaryContainer,
+          foregroundColor: scheme.onPrimaryContainer,
           minimumSize: buttonSize,
           padding: buttonPadding,
-          shape: shape,
-          elevation: 0,
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
+          shape: control,
           textStyle: text.labelLarge,
+          disabledBackgroundColor: tokens.mistStrong,
+          disabledForegroundColor: scheme.onSurfaceVariant,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: buttonSize,
           padding: buttonPadding,
-          shape: shape,
+          shape: control,
           foregroundColor: scheme.onSurface,
-          backgroundColor: tokens.cardBackground,
-          side: BorderSide(color: tokens.borderStrong),
+          side: BorderSide(color: tokens.lineStrong),
           textStyle: text.labelLarge,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          shape: shape,
+          minimumSize: const Size(AppSpacing.touch, AppSpacing.touch),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          shape: control,
           foregroundColor: scheme.onSurface,
-          textStyle: text.labelLarge?.copyWith(decoration: TextDecoration.underline, decorationColor: tokens.borderStrong),
+          textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: ButtonStyle(
-          shape: WidgetStatePropertyAll<OutlinedBorder>(shape),
-          side: WidgetStatePropertyAll<BorderSide>(BorderSide(color: tokens.borderStrong)),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (Set<WidgetState> s) => s.contains(WidgetState.selected) ? scheme.primary : tokens.cardBackground,
-          ),
-          foregroundColor: WidgetStateProperty.resolveWith(
-            (Set<WidgetState> s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface,
-          ),
-        ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        elevation: 0,
-        focusElevation: 0,
-        hoverElevation: 0,
-        highlightElevation: 0,
-        shape: shape,
-        extendedTextStyle: text.labelLarge,
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: tokens.cardBackground,
-        selectedColor: scheme.primary,
-        disabledColor: scheme.surfaceContainerHigh,
-        labelStyle: text.labelMedium?.copyWith(
-          color: WidgetStateColor.resolveWith((Set<WidgetState> s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
-        ),
-        side: WidgetStateBorderSide.resolveWith(
-          (Set<WidgetState> s) => BorderSide(color: s.contains(WidgetState.selected) ? scheme.primary : tokens.borderStrong),
-        ),
-        shape: shape,
-        showCheckmark: false,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
-      ),
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: scheme.onSurface)),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tokens.cardBackground,
+        fillColor: tokens.mist,
         hintStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-        border: field(tokens.borderStrong),
-        enabledBorder: field(tokens.borderStrong),
-        focusedBorder: field(scheme.primary, 2),
+        labelStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        errorStyle: text.bodySmall?.copyWith(color: scheme.error, fontWeight: FontWeight.w600),
+        errorMaxLines: 3,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
+        border: field(tokens.lineStrong),
+        enabledBorder: field(tokens.lineStrong),
+        focusedBorder: field(scheme.primary),
         errorBorder: field(scheme.error),
-        focusedErrorBorder: field(scheme.error, 2),
+        focusedErrorBorder: field(scheme.error),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        height: 68,
-        backgroundColor: tokens.cardBackground,
-        elevation: 0,
-        indicatorColor: Colors.transparent,
-        // The selected tab carries the card's red rule instead of a filled pill.
-        indicatorShape: Border(top: BorderSide(color: tokens.margin, width: 3)),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (Set<WidgetState> s) => IconThemeData(size: 24, color: s.contains(WidgetState.selected) ? scheme.onSurface : scheme.onSurfaceVariant),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (Set<WidgetState> s) =>
-              s.contains(WidgetState.selected) ? text.labelSmall!.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w700) : text.labelSmall!,
-        ),
-      ),
-      navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: tokens.cardBackground,
-        indicatorColor: scheme.surfaceContainerHighest,
-        indicatorShape: shape,
-        selectedIconTheme: IconThemeData(color: scheme.onSurface),
-        unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
-        selectedLabelTextStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-        unselectedLabelTextStyle: text.titleSmall?.copyWith(color: scheme.onSurfaceVariant),
-      ),
-      tabBarTheme: TabBarThemeData(
-        labelColor: scheme.onSurface,
-        unselectedLabelColor: scheme.onSurfaceVariant,
-        labelStyle: text.titleSmall,
-        unselectedLabelStyle: text.titleSmall,
-        indicatorColor: tokens.margin,
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: tokens.border,
-      ),
-      dividerTheme: DividerThemeData(color: tokens.border, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(color: tokens.line, thickness: 1, space: 1),
       dialogTheme: DialogThemeData(
-        backgroundColor: tokens.cardBackground,
+        backgroundColor: scheme.surface,
         elevation: 0,
-        shape: shape.copyWith(side: BorderSide(color: tokens.borderStrong)),
-        titleTextStyle: text.headlineSmall,
+        shape: overlay,
+        titleTextStyle: text.titleLarge?.copyWith(fontSize: 22),
         contentTextStyle: text.bodyMedium,
+        actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: tokens.cardBackground,
-        modalBackgroundColor: tokens.cardBackground,
+        backgroundColor: scheme.surface,
+        modalBackgroundColor: scheme.surface,
         elevation: 0,
         modalElevation: 0,
-        dragHandleColor: tokens.borderStrong,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
+        shape: overlay,
+        constraints: const BoxConstraints(maxWidth: 640),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: scheme.inverseSurface,
-        contentTextStyle: text.bodyMedium?.copyWith(color: scheme.onInverseSurface),
-        actionTextColor: scheme.inversePrimary,
-        behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.surface,
+        contentTextStyle: text.titleSmall,
+        actionTextColor: scheme.primary,
+        behavior: SnackBarBehavior.fixed,
         elevation: 0,
-        shape: shape,
+        shape: overlay,
       ),
-      listTileTheme: ListTileThemeData(iconColor: scheme.onSurfaceVariant, titleTextStyle: text.titleMedium, subtitleTextStyle: text.bodySmall),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary, linearTrackColor: scheme.surfaceContainerHighest),
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surface,
+        elevation: 0,
+        shape: Border.all(color: tokens.lineStrong),
+        textStyle: text.titleSmall,
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll<Color>(scheme.surface),
+          elevation: const WidgetStatePropertyAll<double>(0),
+          shape: WidgetStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(side: BorderSide(color: tokens.lineStrong))),
+        ),
+      ),
+      menuButtonTheme: MenuButtonThemeData(
+        style: ButtonStyle(
+          textStyle: WidgetStatePropertyAll<TextStyle?>(text.titleSmall),
+          minimumSize: const WidgetStatePropertyAll<Size>(Size(140, AppSpacing.touch)),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.onSurfaceVariant,
+        titleTextStyle: text.titleMedium,
+        subtitleTextStyle: text.bodySmall,
+        contentPadding: EdgeInsets.zero,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((Set<WidgetState> s) => s.contains(WidgetState.selected) ? scheme.onPrimary : tokens.lineStrong),
+        trackColor: WidgetStateProperty.resolveWith((Set<WidgetState> s) => s.contains(WidgetState.selected) ? scheme.primary : tokens.mist),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (Set<WidgetState> s) => s.contains(WidgetState.selected) ? scheme.primary : tokens.lineStrong,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary, linearTrackColor: tokens.mistStrong, linearMinHeight: 2),
       sliderTheme: SliderThemeData(
         activeTrackColor: scheme.primary,
-        inactiveTrackColor: scheme.surfaceContainerHighest,
+        inactiveTrackColor: tokens.mistStrong,
         thumbColor: scheme.primary,
         overlayColor: scheme.primary.withValues(alpha: 0.12),
         trackHeight: 4,

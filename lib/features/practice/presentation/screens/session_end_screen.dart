@@ -3,18 +3,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:speakup/config/router/app_routes.dart';
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/core/widgets/category_glyph.dart';
-import 'package:speakup/core/widgets/cue_card.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
-import 'package:speakup/core/widgets/stat_strip.dart';
+import 'package:speakup/core/widgets/loading_widget.dart';
+import 'package:speakup/core/widgets/page_body.dart';
+import 'package:speakup/core/widgets/spoken_time.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/practice/presentation/bloc/session_end_bloc.dart';
 import 'package:speakup/features/practice/presentation/bloc/session_end_event.dart';
 import 'package:speakup/features/practice/presentation/bloc/session_end_state.dart';
 import 'package:speakup/features/practice/presentation/utils/practice_format.dart';
-import 'package:speakup/features/practice/presentation/widgets/confetti_burst.dart';
 
 /// Shown after practice; [SessionEndBloc] is provided by the router.
 class SessionEndScreen extends StatelessWidget {
@@ -29,20 +27,21 @@ class SessionEndScreen extends StatelessWidget {
             return switch (state.status) {
               SessionEndStatus.success => _Summary(state: state),
               SessionEndStatus.failure => EmptyStateWidget(
-                icon: Icons.error_outline,
-                title: 'Could not save this session',
+                title: 'This session could not be saved.',
                 subtitle: state.errorMessage,
-                action: Column(
+                action: Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.sm,
                   children: <Widget>[
                     FilledButton(
                       onPressed: () => context.read<SessionEndBloc>().add(const SessionEndLoadRequested()),
                       child: const Text('Try again'),
                     ),
-                    TextButton(onPressed: () => context.go(AppRoutes.home), child: const Text('Go home')),
+                    TextButton(onPressed: () => context.go(AppRoutes.home), child: const Text('Leave it')),
                   ],
                 ),
               ),
-              _ => const Center(child: CircularProgressIndicator()),
+              _ => const LoadingWidget(message: 'Saving your session…'),
             };
           },
         ),
@@ -63,60 +62,48 @@ class _Summary extends StatelessWidget {
   }
 
   String get _line {
-    if (!state.wasCompleted) return 'It still counts towards today. Try the same card again while it is fresh.';
+    if (!state.wasCompleted) return 'It still counts towards today. Try the same prompt again while it is fresh.';
     if (state.streakIncreased && state.streak == 1) return 'That starts a new streak. Come back tomorrow to keep it.';
-    return 'Say it once more while it is fresh, or draw another card.';
+    return 'Say it once more while it is fresh, or draw another.';
   }
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     final TopicCard card = state.card!;
-    final TextStyle titleStyle = theme.textTheme.titleLarge!.copyWith(height: 1.5);
+    final int week = state.weekSessionsCount;
 
-    return Stack(
+    return PageBody(
+      top: AppSpacing.huge,
       children: <Widget>[
-        SingleChildScrollView(
-          padding: AppLayout.pagePadding(context).copyWith(top: AppSpacing.huge),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(_headline, style: theme.textTheme.displaySmall),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(_line, style: theme.textTheme.bodyLarge),
-                  const SizedBox(height: AppSpacing.xxl),
-                  CueCard(
-                    ruleStyle: titleStyle,
-                    heading: CategoryLabel(category: card.category),
-                    child: Text(card.title, style: titleStyle),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  StatStrip(
-                    stats: <({String value, String label})>[
-                      (value: formatPracticeMmSs(state.elapsedSeconds), label: 'spoken'),
-                      (value: '${state.streak}', label: 'day streak'),
-                      (value: '${state.weekSessionsCount}', label: 'this week'),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  FilledButton(onPressed: () => context.go(AppRoutes.categorySelect), child: const Text('Draw another card')),
-                  const SizedBox(height: AppSpacing.md),
-                  OutlinedButton(
-                    onPressed: () => context.pushReplacement(AppRoutes.timerSetup, extra: card),
-                    child: const Text('Speak on this again'),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextButton(onPressed: () => context.go(AppRoutes.home), child: const Text('Go home')),
-                ],
-              ),
-            ),
-          ),
+        Semantics(header: true, child: Text(_headline, style: text.titleLarge)),
+        const SizedBox(height: AppSpacing.xs),
+        Text(_line, style: text.bodyMedium),
+        const SizedBox(height: AppSpacing.xxl),
+        Text(card.title, style: text.headlineLarge),
+        const SizedBox(height: AppSpacing.lg),
+        SpokenLine(
+          seconds: state.elapsedSeconds,
+          cutShort: !state.wasCompleted,
+          label: '${formatPracticeDurationLabel(state.elapsedSeconds)}${state.wasCompleted ? '' : ', stopped early'}',
         ),
-        if (state.wasCompleted && !MediaQuery.disableAnimationsOf(context))
-          const Positioned(top: 0, left: 0, right: 0, child: IgnorePointer(child: ConfettiBurst())),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          <String>[
+            '$week ${week == 1 ? 'session' : 'sessions'} this week',
+            if (state.streak > 0) '${state.streak} ${state.streak == 1 ? 'day' : 'days'} running',
+          ].join(', '),
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+        FilledButton(
+          onPressed: () => context.pushReplacement(AppRoutes.timerSetup, extra: card),
+          child: const Text('Speak on this again'),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        OutlinedButton(onPressed: () => context.pushReplacement(AppRoutes.drawFrom()), child: const Text('Draw another')),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton(onPressed: () => context.go(AppRoutes.home), child: const Text('Done')),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'package:speakup/features/card_draw/domain/entities/difficulty.dart';
+import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 
 sealed class CardDrawEvent extends Equatable {
   const CardDrawEvent();
@@ -34,12 +35,12 @@ final class CardFavoriteToggled extends CardDrawEvent {
   List<Object?> get props => <Object?>[cardId];
 }
 
-/// Syncs flip / entrance animation phase from the UI (optional).
-final class CardDrawFlipPhaseChanged extends CardDrawEvent {
-  const CardDrawFlipPhaseChanged(this.isAnimating);
+/// The card on screen after its talking points or words were changed.
+final class CardNotesEdited extends CardDrawEvent {
+  const CardNotesEdited(this.card);
 
-  final bool isAnimating;
+  final TopicCard card;
 
   @override
-  List<Object?> get props => <Object?>[isAnimating];
+  List<Object?> get props => <Object?>[card];
 }

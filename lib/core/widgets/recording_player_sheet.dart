@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/config/theme/app_text_styles.dart';
 import 'package:speakup/core/services/recording_service.dart';
-import 'package:speakup/core/widgets/category_glyph.dart';
+import 'package:speakup/core/widgets/app_sheet.dart';
 import 'package:speakup/features/practice/domain/entities/practice_session.dart';
 import 'package:speakup/features/practice/presentation/utils/practice_format.dart';
 
@@ -16,13 +17,7 @@ class RecordingPlayerSheet extends StatefulWidget {
   final PracticeSession session;
 
   static Future<void> show(BuildContext context, PracticeSession session) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => RecordingPlayerSheet(session: session),
-    );
+    return showAppSheet<void>(context, (_) => RecordingPlayerSheet(session: session));
   }
 
   @override
@@ -110,64 +105,63 @@ class _RecordingPlayerSheetState extends State<RecordingPlayerSheet> {
     final ThemeData theme = Theme.of(context);
     final double max = _total.inMilliseconds.toDouble();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xxl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          CategoryLabel(category: widget.session.category),
-          const SizedBox(height: AppSpacing.sm),
-          Text(widget.session.cardTitle, style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.xl),
-          if (_loading)
-            const Center(child: CircularProgressIndicator())
-          else if (_unavailable)
-            Text('This recording can no longer be played. The file may have been moved or deleted.', style: theme.textTheme.bodyMedium)
-          else ...<Widget>[
-            Slider(
-              max: max <= 0 ? 1 : max,
-              value: max <= 0 ? 0 : _position.inMilliseconds.toDouble().clamp(0, max),
-              onChanged: (double v) => _seek(Duration(milliseconds: v.round())),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text(formatPracticeMmSs(_position.inSeconds), style: theme.textTheme.labelMedium),
-                  Text(formatPracticeMmSs(_total.inSeconds), style: theme.textTheme.labelMedium),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+    return AppSheet(
+      title: 'Your recording',
+      children: <Widget>[
+        Text(widget.session.cardTitle, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: AppSpacing.xl),
+        if (_loading)
+          const LinearProgressIndicator()
+        else if (_unavailable)
+          Text('This recording can no longer be played. Its file has been moved or deleted.', style: theme.textTheme.bodyMedium)
+        else ...<Widget>[
+          Slider(
+            max: max <= 0 ? 1 : max,
+            value: max <= 0 ? 0 : _position.inMilliseconds.toDouble().clamp(0, max),
+            onChanged: (double v) => _seek(Duration(milliseconds: v.round())),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                IconButton(
-                  tooltip: 'Back 10 seconds',
-                  icon: const Icon(Icons.replay_10),
-                  onPressed: () => _seek(_position - const Duration(seconds: 10)),
-                ),
-                const SizedBox(width: AppSpacing.xl),
-                IconButton.filled(
-                  tooltip: _playing ? 'Pause' : 'Play',
-                  iconSize: 32,
-                  style: IconButton.styleFrom(fixedSize: const Size.square(64)),
-                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                  onPressed: _togglePlay,
-                ),
-                const SizedBox(width: AppSpacing.xl),
-                IconButton(
-                  tooltip: 'Forward 10 seconds',
-                  icon: const Icon(Icons.forward_10),
-                  onPressed: () => _seek(_position + const Duration(seconds: 10)),
-                ),
+                Text(formatPracticeMmSs(_position.inSeconds), style: theme.textTheme.labelMedium?.copyWith(fontFeatures: AppTextStyles.figures)),
+                Text(formatPracticeMmSs(_total.inSeconds), style: theme.textTheme.labelMedium?.copyWith(fontFeatures: AppTextStyles.figures)),
               ],
             ),
-          ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              IconButton(
+                tooltip: 'Back 10 seconds',
+                icon: const Icon(Icons.replay_10),
+                onPressed: () => _seek(_position - const Duration(seconds: 10)),
+              ),
+              const SizedBox(width: AppSpacing.xl),
+              IconButton.filled(
+                tooltip: _playing ? 'Pause' : 'Play',
+                iconSize: 32,
+                style: IconButton.styleFrom(
+                  fixedSize: const Size.square(64),
+                  // The theme's plain icon colour would win over the filled button's own.
+                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
+                icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                onPressed: _togglePlay,
+              ),
+              const SizedBox(width: AppSpacing.xl),
+              IconButton(
+                tooltip: 'Forward 10 seconds',
+                icon: const Icon(Icons.forward_10),
+                onPressed: () => _seek(_position + const Duration(seconds: 10)),
+              ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

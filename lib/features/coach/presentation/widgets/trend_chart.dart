@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/config/theme/app_text_styles.dart';
+import 'package:speakup/config/theme/speakup_theme_extension.dart';
 
-import 'coach_style.dart';
-
-/// A small line chart of one measure across takes, oldest on the left, with the target band shaded.
+/// One measure across takes, oldest on the left, with the stretch to aim for shaded.
 class TrendChart extends StatelessWidget {
   const TrendChart({required this.title, required this.values, required this.unit, this.bandLow, this.bandHigh, super.key});
 
@@ -18,30 +18,34 @@ class TrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final SpeakUpThemeTokens tokens = SpeakUpThemeTokens.of(context);
     return Semantics(
+      excludeSemantics: true,
       label: '$title: ${values.isEmpty ? 'no takes yet' : 'latest ${values.last.toStringAsFixed(1)} $unit over ${values.length} takes'}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
-              if (values.isNotEmpty) Text('${values.last.toStringAsFixed(values.last >= 10 ? 0 : 1)} $unit', style: theme.textTheme.labelLarge),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.lg,
+              children: <Widget>[
+                Text(title, style: theme.textTheme.titleMedium),
+                if (values.isNotEmpty)
+                  Text(
+                    '${values.last.toStringAsFixed(values.last >= 10 ? 0 : 1)} $unit',
+                    style: theme.textTheme.titleMedium?.copyWith(fontFeatures: AppTextStyles.figures),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
-            height: 120,
+            height: 96,
             width: double.infinity,
             child: CustomPaint(
-              painter: _TrendPainter(
-                values: values,
-                bandLow: bandLow,
-                bandHigh: bandHigh,
-                line: theme.colorScheme.primary,
-                band: coachTokens(context).scoreGood.withValues(alpha: 0.12),
-                grid: coachTokens(context).border,
-              ),
+              painter: _TrendPainter(values: values, bandLow: bandLow, bandHigh: bandHigh, line: tokens.voice, band: tokens.mist, grid: tokens.line),
             ),
           ),
         ],
@@ -87,7 +91,7 @@ class _TrendPainter extends CustomPainter {
       } else {
         path.lineTo(p.dx, p.dy);
       }
-      canvas.drawCircle(p, 3, Paint()..color = line);
+      if (i == values.length - 1) canvas.drawRect(Rect.fromCenter(center: p.translate(-1.5, 0), width: 3, height: 16), Paint()..color = line);
     }
     canvas.drawPath(
       path,

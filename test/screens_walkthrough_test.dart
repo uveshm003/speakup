@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:speakup/config/router/app_router.dart';
+import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/presentation/models/card_detail_route_args.dart';
 import 'package:speakup/features/challenges/domain/built_in_challenges.dart';
@@ -20,6 +21,7 @@ import 'support/test_app.dart';
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    await loadAppFonts();
     await openTestBoxes();
   });
 
@@ -64,19 +66,28 @@ void main() {
     );
   }
 
+  const List<String> tabs = <String>[
+    AppRoutes.home,
+    AppRoutes.coach,
+    AppRoutes.topics,
+    AppRoutes.saved,
+    AppRoutes.myCards,
+    AppRoutes.challenges,
+    AppRoutes.sessions,
+    AppRoutes.calendar,
+    AppRoutes.coachTakes,
+  ];
+
   final List<(String, Object?)> pages = <(String, Object?)>[
-    (AppRoutes.home, null),
-    (AppRoutes.favorites, null),
-    (AppRoutes.history, null),
-    (AppRoutes.challenges, null),
+    for (final String tab in tabs) (tab, null),
     (AppRoutes.settings, null),
-    (AppRoutes.categorySelect, null),
+    (AppRoutes.coachSetup, null),
+    (AppRoutes.coachSettings, null),
     (AppRoutes.cardDraw, null),
     (AppRoutes.cardDetail, CardDetailRouteArgs(card: card)),
     (AppRoutes.timerSetup, card),
     (AppRoutes.activePractice, ActivePracticeArgs(card: card, durationSeconds: 60)),
     (AppRoutes.sessionEnd, SessionEndRouteArgs(card: card, elapsedSeconds: 60, wasCompleted: true)),
-    (AppRoutes.customCategories, null),
     (AppRoutes.categoryDetail, group),
     (AppRoutes.createCard, CreateCardRouteArgs(category: group, existingCard: card)),
     (AppRoutes.challengeDetail, ChallengeDetailArgs(def: kBuiltInChallenges.first)),
@@ -109,7 +120,7 @@ void main() {
       for (final (String path, Object? extra) in pages) {
         appRouter.go(AppRoutes.home);
         await settle(tester);
-        if (<String>[AppRoutes.home, AppRoutes.favorites, AppRoutes.history, AppRoutes.challenges, AppRoutes.settings].contains(path)) {
+        if (tabs.contains(path)) {
           appRouter.go(path);
         } else {
           appRouter.push(path, extra: extra);
@@ -137,10 +148,9 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final ThemeData theme = ThemeData(brightness: dark ? Brightness.dark : Brightness.light);
       await tester.pumpWidget(
         MaterialApp(
-          theme: theme,
+          theme: dark ? AppTheme.dark : AppTheme.light,
           home: MediaQuery(
             data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
             child: const OnboardingScreen(),

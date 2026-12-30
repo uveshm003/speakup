@@ -8,7 +8,7 @@ enum DifficultyFilter { all, beginner, intermediate, advanced }
 
 extension DifficultyFilterX on DifficultyFilter {
   String get label => switch (this) {
-    DifficultyFilter.all => 'All',
+    DifficultyFilter.all => 'Any level',
     DifficultyFilter.beginner => 'Beginner',
     DifficultyFilter.intermediate => 'Intermediate',
     DifficultyFilter.advanced => 'Advanced',
@@ -54,7 +54,6 @@ class CategoryState extends Equatable {
     this.status = CategoryLoadStatus.initial,
     this.items = const <CategoryListItem>[],
     this.allFilteredCount = 0,
-    this.selectedCategoryKey,
     this.difficultyFilter = DifficultyFilter.all,
     this.errorMessage,
   });
@@ -62,29 +61,13 @@ class CategoryState extends Equatable {
   final CategoryLoadStatus status;
   final List<CategoryListItem> items;
   final int allFilteredCount;
-  final String? selectedCategoryKey;
   final DifficultyFilter difficultyFilter;
   final String? errorMessage;
-
-  int get selectedFilteredCount {
-    if (selectedCategoryKey == null) {
-      return allFilteredCount;
-    }
-    for (final CategoryListItem i in items) {
-      if (i.key == selectedCategoryKey) {
-        return i.filteredCount;
-      }
-    }
-    return 0;
-  }
-
-  bool get canDraw => status == CategoryLoadStatus.success && selectedFilteredCount > 0;
 
   CategoryState copyWith({
     CategoryLoadStatus? status,
     List<CategoryListItem>? items,
     int? allFilteredCount,
-    String? selectedCategoryKey,
     DifficultyFilter? difficultyFilter,
     String? errorMessage,
     bool clearErrorMessage = false,
@@ -93,12 +76,11 @@ class CategoryState extends Equatable {
       status: status ?? this.status,
       items: items ?? this.items,
       allFilteredCount: allFilteredCount ?? this.allFilteredCount,
-      selectedCategoryKey: selectedCategoryKey ?? this.selectedCategoryKey,
       difficultyFilter: difficultyFilter ?? this.difficultyFilter,
       errorMessage: clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
 
   @override
-  List<Object?> get props => <Object?>[status, items, allFilteredCount, selectedCategoryKey, difficultyFilter, errorMessage];
+  List<Object?> get props => <Object?>[status, items, allFilteredCount, difficultyFilter, errorMessage];
 }

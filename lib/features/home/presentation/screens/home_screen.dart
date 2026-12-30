@@ -1,113 +1,98 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/router/app_routes.dart';
 import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/core/widgets/app_card.dart';
-import 'package:speakup/core/widgets/category_glyph.dart';
-import 'package:speakup/core/widgets/cue_card.dart';
-import 'package:speakup/core/widgets/difficulty_badge.dart';
+import 'package:speakup/config/theme/speakup_theme_extension.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
-import 'package:speakup/core/widgets/page_header.dart';
-import 'package:speakup/core/widgets/section_title.dart';
-import 'package:speakup/core/widgets/shimmer_widget.dart';
-import 'package:speakup/core/widgets/stat_strip.dart';
+import 'package:speakup/core/widgets/loading_widget.dart';
+import 'package:speakup/core/widgets/page_body.dart';
+import 'package:speakup/core/widgets/prompt_text.dart';
+import 'package:speakup/core/widgets/ruled_row.dart';
+import 'package:speakup/core/widgets/spoken_time.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
-import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
 import 'package:speakup/features/card_draw/presentation/models/card_detail_route_args.dart';
-import 'package:speakup/features/coach/presentation/widgets/coach_home_card.dart';
-import 'package:speakup/features/home/domain/built_in_categories.dart';
+import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
+import 'package:speakup/features/card_draw/presentation/widgets/save_card_button.dart';
+import 'package:speakup/features/challenges/domain/built_in_challenges.dart';
+import 'package:speakup/features/challenges/domain/entities/challenge_def.dart';
+import 'package:speakup/features/challenges/domain/entities/challenge_progress.dart';
+import 'package:speakup/features/challenges/presentation/bloc/challenges_bloc.dart';
+import 'package:speakup/features/challenges/presentation/bloc/challenges_state.dart';
+import 'package:speakup/features/challenges/presentation/screens/challenge_detail_screen.dart';
+import 'package:speakup/features/coach/presentation/bloc/coach_bloc.dart';
+import 'package:speakup/features/coach/presentation/bloc/coach_state.dart';
 import 'package:speakup/features/home/presentation/bloc/home_bloc.dart';
 import 'package:speakup/features/home/presentation/bloc/home_event.dart';
 import 'package:speakup/features/home/presentation/bloc/home_state.dart';
-import 'package:speakup/features/practice/presentation/utils/practice_format.dart';
+import 'package:speakup/features/practice/presentation/models/practice_route_args.dart';
+import 'package:speakup/features/practice/presentation/widgets/duration_picker.dart';
+import 'package:speakup/features/settings/presentation/bloc/settings_bloc.dart';
 
-/// Home tab: today's card, progress, the coach, and an index of topics.
-class HomeScreen extends StatefulWidget {
+/// Practice tab: today's prompt, ready to be spoken on, and how the week is going.
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final HomeBloc bloc = context.read<HomeBloc>();
-      if (bloc.state.status == HomeLoadStatus.initial) {
-        bloc.add(const HomeLoadRequested());
-      }
-    });
-  }
-
-  String _greeting() {
-    final int h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final EdgeInsets pagePad = AppLayout.pagePadding(context);
-
-    return BlocConsumer<HomeBloc, HomeState>(
-      listenWhen: (HomeState p, HomeState c) => c.pendingQuickDrawNavigation && !p.pendingQuickDrawNavigation,
-      listener: (BuildContext context, HomeState state) {
-        context.push(Uri(path: AppRoutes.categorySelect, queryParameters: const <String, String>{'quickDraw': 'true'}).toString());
-        context.read<HomeBloc>().add(const HomeQuickDrawNavigationConsumed());
-      },
+    return BlocBuilder<HomeBloc, HomeState>(
       builder: (BuildContext context, HomeState state) {
         if (state.status == HomeLoadStatus.failure) {
           return Scaffold(
             body: EmptyStateWidget(
-              icon: Icons.error_outline,
-              title: 'Could not load your practice',
+              title: 'Your practice could not be loaded.',
               subtitle: state.errorMessage,
               action: FilledButton(onPressed: () => context.read<HomeBloc>().add(const HomeLoadRequested()), child: const Text('Try again')),
             ),
           );
         }
         if (state.status != HomeLoadStatus.success) {
-          return const Scaffold(body: SafeArea(child: ShimmerListPlaceholder(itemCount: 6, itemHeight: 100)));
+          return const Scaffold(body: LoadingWidget(message: "Finding today's prompt…"));
         }
 
+        final TopicCard? card = state.todaysCard;
+        final bool wide = AppLayout.isWide(context);
         return Scaffold(
-          body: CustomScrollView(
-            slivers: <Widget>[
-              PageHeader(title: _greeting()),
-              SliverPadding(
-                padding: pagePad.copyWith(bottom: AppSpacing.huge),
-                sliver: SliverList.list(
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints c) {
+                final bool notesBeside = card != null && c.maxWidth >= AppSpacing.notesBreakpoint;
+                final Widget page = PageBody(
+                  centered: false,
+                  top: wide ? AppSpacing.xxxl : AppSpacing.md,
                   children: <Widget>[
-                    _TodaysCard(card: state.todaysCard),
-                    const SizedBox(height: AppSpacing.lg),
-                    StatStrip(
-                      stats: <({String value, String label})>[
-                        (value: '${state.streak}', label: 'day streak'),
-                        (value: '${state.todaySessionCount}', label: 'today'),
-                        (value: '${state.weekSessionCount}', label: 'this week'),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    const CoachHomeCard(),
-                    const SizedBox(height: AppSpacing.sm),
-                    const SectionTitle(title: 'Topics'),
-                    _TopicIndex(counts: state.categoryCardCounts, customCount: state.customCardsCount),
-                    if (state.recentSessions.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xxl),
-                      const SectionTitle(title: 'Speak on these again'),
-                      _RecentSessions(sessions: state.recentSessions),
-                    ],
+                    if (!wide) const _DayAndSettings(),
+                    if (card == null) const _EmptyDeck() else _Today(card: card, notesBeside: notesBeside),
+                    const Divider(),
+                    _Week(state: state),
+                    const Divider(),
+                    const _CurrentChallenge(),
+                    const _CoachRow(),
                   ],
-                ),
-              ),
-            ],
+                );
+                if (!notesBeside) return page;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: page),
+                    ColoredBox(
+                      color: SpeakUpThemeTokens.of(context).mist,
+                      child: SizedBox(
+                        width: AppLayout.notesWidth,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.xxxl, AppSpacing.xxl, AppSpacing.xxl),
+                          child: CardNotes(card: card),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         );
       },
@@ -115,154 +100,219 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// One card from the deck, changed daily, with the button that draws another.
-class _TodaysCard extends StatelessWidget {
-  const _TodaysCard({required this.card});
-
-  final TopicCard? card;
+class _DayAndSettings extends StatelessWidget {
+  const _DayAndSettings();
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final TopicCard? c = card;
-    final TextStyle style = theme.textTheme.headlineMedium!.copyWith(height: 1.45);
-
-    return CueCard(
-      ruleStyle: style,
-      heading: c == null
-          ? Text('SpeakUp', style: theme.textTheme.labelMedium)
-          : CueCardHeading(category: c.category, difficulty: SpeakUpDifficulty.values.byName(c.difficulty.name)),
-      onTap: c == null ? null : () => context.push(AppRoutes.cardDetail, extra: CardDetailRouteArgs(card: c)),
-      footer: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton(onPressed: () => context.read<HomeBloc>().add(const HomeQuickDrawRequested()), child: const Text('Draw a card')),
-        ),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height! * 3),
-        child: Text(c?.title ?? 'Draw a topic, take a minute to think, then speak.', style: style),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: Row(
+        children: <Widget>[
+          Expanded(child: Text(DateFormat.EEEE().format(DateTime.now()), style: theme.textTheme.titleMedium)),
+          Flush.right(
+            child: TextButton(
+              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
+              onPressed: () => context.push(AppRoutes.settings),
+              child: const Text('Settings'),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Topics as an index: one row each, in as many columns as fit.
-class _TopicIndex extends StatelessWidget {
-  const _TopicIndex({required this.counts, required this.customCount});
-
-  final Map<String, int> counts;
-  final int customCount;
+class _EmptyDeck extends StatelessWidget {
+  const _EmptyDeck();
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> rows = <Widget>[
-      for (final BuiltInCategoryDef def in kBuiltInBrowseCategories)
-        _TopicRow(
-          category: def.name,
-          title: def.name,
-          count: counts[def.name] ?? 0,
-          onTap: () => context.push(Uri(path: AppRoutes.categorySelect, queryParameters: <String, String>{'category': def.name}).toString()),
-        ),
-      _TopicRow(
-        category: '',
-        icon: Icons.edit_outlined,
-        title: 'My cards',
-        count: customCount,
-        onTap: () => context.push(AppRoutes.customCategories),
-      ),
-    ];
+    return EmptyStateWidget(
+      fill: false,
+      title: 'There are no prompts on this device.',
+      subtitle: 'Write one of your own to speak on.',
+      action: FilledButton(onPressed: () => context.go(AppRoutes.myCards), child: const Text('Write a card')),
+    );
+  }
+}
 
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final int columns = (constraints.maxWidth / 320).floor().clamp(1, 3);
-        final int perColumn = (rows.length / columns).ceil();
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (int c = 0; c < columns; c++) ...<Widget>[
-              if (c > 0) const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: ListTile.divideTiles(context: context, tiles: rows.skip(c * perColumn).take(perColumn)).toList(),
-                  ),
-                ),
-              ),
+/// Today's prompt. Its button starts this prompt, not another one.
+class _Today extends StatefulWidget {
+  const _Today({required this.card, required this.notesBeside});
+
+  final TopicCard card;
+
+  /// The notes are already on the page.
+  final bool notesBeside;
+
+  @override
+  State<_Today> createState() => _TodayState();
+}
+
+class _TodayState extends State<_Today> {
+  int? _seconds;
+  bool _lengthIsUsable = true;
+
+  void _speak(int seconds) {
+    if (AppLayout.isWide(context)) {
+      context.push(
+        AppRoutes.activePractice,
+        extra: ActivePracticeArgs(card: widget.card, durationSeconds: seconds),
+      );
+    } else {
+      context.push(AppRoutes.timerSetup, extra: widget.card);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final TopicCard card = widget.card;
+    final bool wide = AppLayout.isWide(context);
+    final int usual = context.select((SettingsBloc b) => b.state.settings.defaultTimerSeconds);
+    final int seconds = _seconds ?? usual;
+    final Widget meta = Text(cardMeta(card), style: text.bodySmall);
+
+    void openNotes() => context.push(AppRoutes.cardDetail, extra: CardDetailRouteArgs(card: card));
+    final Widget speak = FilledButton(onPressed: _lengthIsUsable ? () => _speak(seconds) : null, child: const Text('Speak on this'));
+    final Widget another = TextButton(onPressed: () => context.push(AppRoutes.drawFrom()), child: const Text('Draw another'));
+    final Widget notes = TextButton(onPressed: openNotes, child: const Text('Read the notes'));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (wide) ...<Widget>[meta, const SizedBox(height: AppSpacing.md)],
+        PromptText(card.title),
+        if (!wide) ...<Widget>[const SizedBox(height: AppSpacing.md), meta],
+        const SizedBox(height: AppSpacing.xl),
+        if (!wide) ...<Widget>[
+          speak,
+          const SizedBox(height: AppSpacing.xs),
+          // The words line up with the edges of the column; only their press areas run past it.
+          Flush.left(
+            child: Wrap(spacing: AppSpacing.sm, children: <Widget>[another, notes]),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ] else ...<Widget>[
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              ConstrainedBox(constraints: const BoxConstraints(minWidth: 220), child: speak),
+              another,
+              if (!widget.notesBeside) notes,
+              SaveCardButton(card: card, onChanged: (_) => context.read<HomeBloc>().add(const HomeLoadRequested())),
             ],
-          ],
-        );
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text('Speak for', style: text.bodySmall),
+          DurationPicker(
+            key: ValueKey<int>(usual),
+            initialSeconds: usual,
+            onChanged: (int? s) => setState(() {
+              _lengthIsUsable = s != null;
+              _seconds = s ?? _seconds;
+            }),
+          ),
+          Text('Recording starts with the timer and stays on this device.', style: text.bodySmall),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+      ],
+    );
+  }
+}
+
+class _Week extends StatelessWidget {
+  const _Week({required this.state});
+
+  final HomeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final Widget words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(switch (state.streak) {
+          0 => 'Speak today to start a streak',
+          1 => '1 day running',
+          _ => '${state.streak} days running',
+        }, style: text.titleMedium),
+        Text(
+          state.weekTotalSeconds == 0 ? 'Nothing spoken this week yet' : '${spokenAmount(state.weekTotalSeconds)} spoken this week',
+          style: text.bodySmall,
+        ),
+      ],
+    );
+    final Widget bars = WeekBars(seconds: state.weekSeconds, today: DateTime.now().weekday - 1);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+      child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                words,
+                const SizedBox(height: AppSpacing.lg),
+                bars,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Expanded(child: words),
+                const SizedBox(width: AppSpacing.md),
+                bars,
+              ],
+            ),
+    );
+  }
+}
+
+/// The challenge under way, if there is one.
+class _CurrentChallenge extends StatelessWidget {
+  const _CurrentChallenge();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ChallengesBloc, ChallengesState>(
+      builder: (BuildContext context, ChallengesState state) {
+        for (final ChallengeDef def in kBuiltInChallenges) {
+          final ChallengeProgress? p = state.progress[def.id];
+          if (p == null || p.isCompleted || p.hasEnded(def.durationDays)) continue;
+          return RuledRow(
+            title: def.title,
+            subtitle: 'Day ${p.currentDay + 1} of ${def.durationDays}${p.todayCompleted ? ', done for today' : ''}',
+            action: p.todayCompleted ? 'See days' : 'Continue',
+            onTap: () => context.push(AppRoutes.challengeDetail, extra: ChallengeDetailArgs(def: def)),
+          );
+        }
+        return const SizedBox.shrink();
       },
     );
   }
 }
 
-class _TopicRow extends StatelessWidget {
-  const _TopicRow({required this.category, required this.title, required this.count, required this.onTap, this.icon});
-
-  final String category;
-  final String title;
-  final int count;
-  final IconData? icon;
-  final VoidCallback onTap;
+class _CoachRow extends StatelessWidget {
+  const _CoachRow();
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      leading: CategoryGlyph(category: category, icon: icon, size: 36),
-      title: Text(title),
-      trailing: Text('$count', semanticsLabel: '$count cards', style: Theme.of(context).textTheme.labelMedium),
-    );
-  }
-}
-
-class _RecentSessions extends StatelessWidget {
-  const _RecentSessions({required this.sessions});
-
-  final List<HomeRecentSession> sessions;
-
-  static String _ago(DateTime t) {
-    final DateTime now = DateTime.now();
-    final Duration d = now.difference(t);
-    if (d.inMinutes < 1) return 'Just now';
-    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-    if (d.inHours < 24) return '${d.inHours} h ago';
-    if (d.inDays == 1) return 'Yesterday';
-    return '${d.inDays} days ago';
-  }
-
-  Future<void> _open(BuildContext context, HomeRecentSession session) async {
-    final result = await context.read<CardRepository>().getByCardId(session.cardId);
-    if (!context.mounted) return;
-    result.fold(
-      (_) => ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('That card is no longer in your deck'))),
-      (TopicCard card) => context.push(AppRoutes.cardDetail, extra: CardDetailRouteArgs(card: card)),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: ListTile.divideTiles(
-          context: context,
-          tiles: <Widget>[
-            for (final HomeRecentSession s in sessions)
-              ListTile(
-                onTap: () => _open(context, s),
-                leading: CategoryGlyph(category: s.category, size: 36),
-                title: Text(s.cardTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-                subtitle: Text('${_ago(s.completedAt)}, ${formatPracticeDurationLabel(s.durationSeconds)}'),
-              ),
-          ],
-        ).toList(),
-      ),
+    return BlocBuilder<CoachBloc, CoachState>(
+      buildWhen: (CoachState a, CoachState b) => a.available != b.available || a.profile != b.profile,
+      builder: (BuildContext context, CoachState state) {
+        if (!state.available) return const SizedBox.shrink();
+        final String event = state.profile?.upcomingEvent ?? '';
+        return RuledRow(
+          title: 'Rehearse with the coach',
+          subtitle: event.isEmpty ? 'For an interview, a meeting or a call' : event,
+          action: 'Open',
+          last: true,
+          onTap: () => context.go(AppRoutes.coach),
+        );
+      },
     );
   }
 }

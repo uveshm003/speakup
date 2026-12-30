@@ -13,16 +13,6 @@ final class CategoryLoadRequested extends CategoryEvent {
   const CategoryLoadRequested();
 }
 
-/// `null` = All categories.
-final class CategoryFilterChanged extends CategoryEvent {
-  const CategoryFilterChanged(this.categoryKey);
-
-  final String? categoryKey;
-
-  @override
-  List<Object?> get props => <Object?>[categoryKey];
-}
-
 final class DifficultyFilterChanged extends CategoryEvent {
   const DifficultyFilterChanged(this.filter);
 

@@ -5,15 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/router/app_routes.dart';
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/ai/speech_types.dart';
-import 'package:speakup/core/widgets/app_button.dart';
-import 'package:speakup/core/widgets/app_card.dart';
+import 'package:speakup/core/widgets/bottom_action_bar.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
 import 'package:speakup/core/widgets/loading_widget.dart';
+import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/spoken_time.dart';
+import 'package:speakup/features/card_draw/domain/entities/vocab_word.dart';
+import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
 
 import '../../domain/entities/ai_output_report.dart';
 import '../../domain/entities/feedback_report.dart';
@@ -24,9 +28,9 @@ import '../bloc/coach_bloc.dart';
 import '../bloc/coach_state.dart';
 import '../bloc/take_report_bloc.dart';
 import '../widgets/coach_style.dart';
-import '../widgets/metric_tile.dart';
+import '../widgets/metric_row.dart';
 import '../widgets/report_ai_sheet.dart';
-import '../widgets/rubric_card.dart';
+import '../widgets/rubric_row.dart';
 import '../widgets/transcript_view.dart';
 
 /// Measured results, judged feedback and the marked-up transcript for one take.
@@ -44,46 +48,40 @@ class TakeReportScreen extends StatelessWidget {
         final Take? take = state.take;
         return Scaffold(
           appBar: AppBar(
-            title: Text(take?.scenarioTitle ?? 'Your take'),
             actions: <Widget>[
-              if (take != null)
-                PopupMenuButton<String>(
-                  onSelected: (String v) => _onMenu(context, v, state),
-                  itemBuilder: (BuildContext c) => <PopupMenuEntry<String>>[
-                    const PopupMenuItem<String>(value: 'delete', child: Text('Delete this take')),
-                    if (kDebugMode) const PopupMenuItem<String>(value: 'export', child: Text('Export for test set')),
-                  ],
-                ),
+              BarActions(
+                children: <Widget>[
+                  if (take != null && kDebugMode) TextButton(onPressed: () => _exportForTestSet(take), child: const Text('Export for test set')),
+                  if (take != null) TextButton(onPressed: () => _delete(context), child: const Text('Delete')),
+                ],
+              ),
             ],
           ),
           body: switch (state.status) {
-            TakeReportStatus.loading || TakeReportStatus.deleted => const LoadingWidget(),
-            TakeReportStatus.missing => const EmptyStateWidget(icon: Icons.search_off, title: 'This take is gone'),
+            TakeReportStatus.loading || TakeReportStatus.deleted => const LoadingWidget(message: 'Opening your take…'),
+            TakeReportStatus.missing => const EmptyStateWidget(title: 'This take is gone.'),
             TakeReportStatus.ready => _Report(take: take!, scenario: state.scenario, previous: state.previous),
           },
+          bottomNavigationBar: state.status == TakeReportStatus.ready && state.scenario != null ? _Again(scenario: state.scenario!) : null,
         );
       },
     );
   }
 
-  Future<void> _onMenu(BuildContext context, String value, TakeReportState state) async {
+  Future<void> _delete(BuildContext context) async {
     final TakeReportBloc bloc = context.read<TakeReportBloc>();
-    if (value == 'delete') {
-      final bool? ok = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext c) => AlertDialog(
-          title: const Text('Delete this take?'),
-          content: const Text('Its scores, transcript and any kept recording are removed.'),
-          actions: <Widget>[
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
-          ],
-        ),
-      );
-      if (ok ?? false) bloc.add(const TakeReportDeleteRequested());
-    } else if (value == 'export') {
-      await _exportForTestSet(state.take!);
-    }
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext c) => AlertDialog(
+        title: const Text('Delete this take?'),
+        content: const Text('Its scores, transcript and any kept recording are removed.'),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
+          FilledButton(style: AppTheme.destructiveButton(c), onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok ?? false) bloc.add(const TakeReportDeleteRequested());
   }
 
   /// Debug builds: shares the take in the hand-scored test set format (docs/handscored-test-set.md), with the hand counts
@@ -127,142 +125,118 @@ class _Report extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     final SpeechMetrics? m = take.metrics;
     final FeedbackReport? r = take.report;
     if (take.status == TakeStatus.failed || m == null) {
-      return EmptyStateWidget(
-        icon: Icons.error_outline,
-        title: 'This take could not be analysed',
-        subtitle: 'Try recording it again.',
-        action: scenario == null
-            ? null
-            : AppButton(
-                label: 'Record again',
-                onPressed: () => context.pushReplacement(AppRoutes.coachRecord, extra: scenario),
-              ),
-      );
+      return const EmptyStateWidget(title: 'This take could not be analysed.', subtitle: 'Try recording it again.');
     }
     final SpeechMetrics? before = previous.where((Take t) => t.metrics?.version == m.version).firstOrNull?.metrics;
     final bool hasWords = take.transcript != null && !take.transcript!.isEmpty;
-    return ListView(
-      padding: AppLayout.pagePadding(context),
+    final bool judged = r != null && !r.isMetricsOnly;
+    return PageBody(
       children: <Widget>[
-        if (r != null && !r.isMetricsOnly && r.summary.isNotEmpty) ...<Widget>[
-          Text(r.summary, style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        const SectionTitle(title: 'Measured', subtitle: 'On your phone, the same way every time'),
+        Text('${take.scenarioTitle}, ${MaterialLocalizations.of(context).formatMediumDate(take.createdAt)}', style: text.bodySmall),
         const SizedBox(height: AppSpacing.sm),
-        _TileWrap(
-          children: <Widget>[
-            if (hasWords)
-              MetricTile(
-                label: 'Pace',
-                value: '${m.wordsPerMinute.round()} wpm',
-                detail: 'Aim ${m.minWpm}–${m.maxWpm}${_delta(before?.wordsPerMinute, m.wordsPerMinute, 'wpm')}',
-                band: m.paceBand,
-              ),
-            if (hasWords)
-              MetricTile(
-                label: 'Fillers',
-                value: '${m.fillersPerMinute.toStringAsFixed(1)} / min',
-                detail: '${m.fillerCount} in all${_delta(before?.fillersPerMinute, m.fillersPerMinute, '/min')}',
-                band: m.fillerBand,
-              ),
-            MetricTile(
-              label: 'Long pauses',
-              value: '${m.longPauseCount}',
-              detail: m.longPauseCount == 0 ? 'None over 2 s' : 'Longest ${m.longestPauseSeconds.toStringAsFixed(1)} s',
-              band: m.pauseBand,
-            ),
-            MetricTile(
-              label: 'Length',
-              value: formatSeconds(m.activeSeconds),
-              detail: 'Target ${formatSeconds(m.targetSeconds.toDouble())}',
-              band: m.timeBand,
-            ),
-            if (hasWords) MetricTile(label: 'Hedges', value: '${m.hedgeCount}', detail: _top(m.hedges, 'None')),
-            if (hasWords)
-              MetricTile(
-                label: 'Repeats and restarts',
-                value: '${m.repeatedWordCount + m.restartCount}',
-                detail: 'Words said twice, or a sentence begun again',
-              ),
-          ],
+        Semantics(
+          header: true,
+          child: Text(
+            judged && r.summary.isNotEmpty
+                ? r.summary
+                : m.activeSeconds < 1
+                ? 'No speech was heard in this take.'
+                : 'You spoke for ${spokenAmount(m.activeSeconds.round())}.',
+            style: text.headlineLarge,
+          ),
         ),
-        if (hasWords && m.fillers.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text('Your fillers: ${_top(m.fillers, '')}', style: theme.textTheme.bodySmall),
-        ],
-        const SizedBox(height: AppSpacing.xl),
-        if (r == null || r.isMetricsOnly)
-          _NoJudgement(hasWords: hasWords, noAudio: take.durationSeconds < _noAudioSeconds)
-        else
-          _Judged(report: r, take: take),
+        const SizedBox(height: AppSpacing.xxl),
+        const SectionTitle(title: 'Measured', subtitle: 'On your phone, the same way every time'),
         if (hasWords) ...<Widget>[
-          const SizedBox(height: AppSpacing.xl),
+          MetricRow(
+            label: 'Pace',
+            value: '${m.wordsPerMinute.round()} words a minute',
+            detail: 'Aim for ${m.minWpm} to ${m.maxWpm}.${_since(before?.wordsPerMinute, m.wordsPerMinute)}',
+            band: m.paceBand,
+            scale: MetricScale(value: m.wordsPerMinute, from: 60, to: 220, goodFrom: m.minWpm.toDouble(), goodTo: m.maxWpm.toDouble()),
+          ),
+          MetricRow(
+            label: 'Fillers',
+            value: '${m.fillersPerMinute.toStringAsFixed(1)} a minute',
+            detail:
+                '${m.fillers.isEmpty ? 'None heard' : '${m.fillerCount} in all: ${_top(m.fillers)}'}.'
+                '${_since(before?.fillersPerMinute, m.fillersPerMinute)}',
+            band: m.fillerBand,
+            scale: MetricScale(
+              value: m.fillersPerMinute,
+              from: 0,
+              to: SpeechMetricsThresholds.fairFillersPerMinute * 2,
+              goodFrom: 0,
+              goodTo: SpeechMetricsThresholds.goodFillersPerMinute,
+            ),
+          ),
+        ],
+        MetricRow(
+          label: 'Long pauses',
+          value: '${m.longPauseCount}',
+          detail: m.longPauseCount == 0 ? 'None over 2 seconds.' : 'The longest was ${m.longestPauseSeconds.toStringAsFixed(1)} seconds.',
+          band: m.pauseBand,
+          scale: MetricScale(value: m.longPauseCount.toDouble(), from: 0, to: 6, goodFrom: 0, goodTo: 0),
+        ),
+        MetricRow(
+          label: 'Length',
+          value: formatSeconds(m.activeSeconds),
+          detail: 'Aim for about ${formatSeconds(m.targetSeconds.toDouble())}.',
+          band: m.timeBand,
+          scale: MetricScale(value: m.timeRatio, from: 0, to: 2, goodFrom: 0.8, goodTo: 1.15),
+        ),
+        if (hasWords) ...<Widget>[
+          MetricRow(label: 'Hedges', value: '${m.hedgeCount}', detail: m.hedges.isEmpty ? 'None heard.' : '${_top(m.hedges)}.'),
+          MetricRow(
+            label: 'Repeats and restarts',
+            value: '${m.repeatedWordCount + m.restartCount}',
+            detail: 'Words said twice, or a sentence begun again.',
+          ),
+        ],
+        const SizedBox(height: AppSpacing.xxl),
+        if (judged) _Judged(report: r, take: take) else _NoJudgement(hasWords: hasWords, noAudio: take.durationSeconds < _noAudioSeconds),
+        if (hasWords) ...<Widget>[
+          const SizedBox(height: AppSpacing.xxl),
           const SectionTitle(title: 'What you said'),
-          const SizedBox(height: AppSpacing.sm),
-          AppCard(
-            child: TranscriptView(transcript: take.transcript!, metrics: m, speech: take.speech),
-          ),
+          TranscriptView(transcript: take.transcript!, metrics: m),
         ],
-        const SizedBox(height: AppSpacing.xl),
-        if (scenario != null) ...<Widget>[
-          AppButton(
-            label: 'Try it again',
-            icon: const Icon(Icons.replay),
-            fullWidth: true,
-            onPressed: () => context.pushReplacement(AppRoutes.coachRecord, extra: scenario),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: 'Roleplay it',
-            icon: const Icon(Icons.forum_outlined),
-            variant: AppButtonVariant.secondary,
-            fullWidth: true,
-            onPressed: () => context.push(AppRoutes.coachRoleplay, extra: scenario),
-          ),
-        ],
-        const SizedBox(height: AppSpacing.huge),
       ],
     );
   }
 
-  static String _delta(double? before, double now, String unit) {
+  /// " Last time it was 131."
+  static String _since(double? before, double now) {
     if (before == null) return '';
-    final double d = now - before;
-    if (d.abs() < 0.05) return ' · same as last time';
-    return ' · ${d > 0 ? '+' : '−'}${d.abs().toStringAsFixed(d.abs() >= 10 ? 0 : 1)} $unit';
+    if ((now - before).abs() < 0.05) return ' Same as last time.';
+    return ' Last time it was ${before.toStringAsFixed(before >= 10 ? 0 : 1)}.';
   }
 
-  static String _top(Map<String, int> counts, String none) {
-    if (counts.isEmpty) return none;
+  static String _top(Map<String, int> counts) {
     final List<MapEntry<String, int>> e = counts.entries.toList()
       ..sort((MapEntry<String, int> a, MapEntry<String, int> b) => b.value.compareTo(a.value));
-    return e.take(3).map((MapEntry<String, int> x) => '"${x.key}" ×${x.value}').join(', ');
+    return e.take(3).map((MapEntry<String, int> x) => '“${x.key}” ${x.value == 1 ? 'once' : '${x.value} times'}').join(', ');
   }
 }
 
-/// Metric tiles two or three to a row, each as tall as its text needs.
-class _TileWrap extends StatelessWidget {
-  const _TileWrap({required this.children});
+/// The two ways to go again, kept in reach however long the report is.
+class _Again extends StatelessWidget {
+  const _Again({required this.scenario});
 
-  final List<Widget> children;
+  final Scenario scenario;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints c) {
-        final int columns = AppLayout.isWide(context) ? 3 : 2;
-        final double width = (c.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
-        return Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[for (final Widget w in children) SizedBox(width: width, child: w)],
-        );
-      },
+    return BottomActionBar(
+      child: ActionPair(
+        primary: 'Try it again',
+        onPrimary: () => context.pushReplacement(AppRoutes.coachRecord, extra: scenario),
+        secondary: 'Roleplay it',
+        onSecondary: () => context.push(AppRoutes.coachRoleplay, extra: scenario),
+      ),
     );
   }
 }
@@ -290,7 +264,7 @@ class _Judged extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -298,64 +272,55 @@ class _Judged extends StatelessWidget {
           title: 'Feedback',
           subtitle: report.engine == FeedbackEngine.cloud ? 'Written by Gemini in the cloud' : 'Written by the coach model on your phone',
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (report.clarity != null) RubricCard(title: 'Clarity', score: report.clarity!),
-        if (report.structure != null) RubricCard(title: 'Structure · ${take.frame.label}', score: report.structure!),
+        if (report.clarity != null) RubricRow(title: 'Clarity', score: report.clarity!),
+        if (report.structure != null) RubricRow(title: 'Structure', score: report.structure!),
         if (report.missingSteps.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Text('Missing: ${report.missingSteps.join(', ')}', style: theme.textTheme.bodyMedium),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Text('Missing from ${take.frame.label}: ${report.missingSteps.join(', ')}.', style: text.bodyMedium),
           ),
-        if (report.vocabulary != null) RubricCard(title: 'Vocabulary', score: report.vocabulary!),
-        if (report.impact != null) RubricCard(title: 'Impact', score: report.impact!),
+        if (report.vocabulary != null) RubricRow(title: 'Vocabulary', score: report.vocabulary!),
+        if (report.impact != null) RubricRow(title: 'Impact', score: report.impact!),
         if (report.wordSuggestions.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text('Words to swap', style: theme.textTheme.titleMedium),
-          for (final WordSuggestion w in report.wordSuggestions)
-            Text('"${w.word}" → ${w.alternatives.join(', ')}', style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.xl),
+          const SectionTitle(title: 'Words to swap'),
+          VocabList(
+            words: <VocabWord>[for (final WordSuggestion w in report.wordSuggestions) VocabWord(word: w.word, meaning: w.alternatives.join(', '))],
+          ),
         ],
         if (report.weakestLine.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
+          Text('Your weakest line', style: text.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text('“${report.weakestLine}”', style: text.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('Your weakest line', style: theme.textTheme.labelLarge),
-                Text('"${report.weakestLine}"', style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
-                const SizedBox(height: AppSpacing.sm),
-                Text('Try instead', style: theme.textTheme.labelLarge),
-                Text(report.rewrite, style: theme.textTheme.bodyLarge),
-              ],
-            ),
-          ),
+          Text('Try saying', style: text.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text('“${report.rewrite}”', style: text.headlineMedium),
         ],
         if (report.nextStep.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Icon(Icons.flag_outlined, color: theme.colorScheme.primary),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text(report.nextStep, style: theme.textTheme.titleMedium)),
-            ],
-          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Next time', style: text.titleMedium),
+          Text(report.nextStep, style: text.bodyLarge),
         ],
+        const SizedBox(height: AppSpacing.sm),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            icon: const Icon(Icons.outlined_flag, size: 18),
-            label: const Text('Report this feedback'),
-            onPressed: () async {
-              final TakeReportBloc bloc = context.read<TakeReportBloc>();
-              final AiOutputReport? r = await showReportAiSheet(
-                context,
-                kind: 'feedback',
-                model: report.model,
-                promptVersion: report.promptVersion,
-                content: _asText(),
-              );
-              if (r != null) bloc.add(TakeReportAiOutputReported(r));
-            },
+          child: Flush.left(
+            child: TextButton(
+              onPressed: () async {
+                final TakeReportBloc bloc = context.read<TakeReportBloc>();
+                final AiOutputReport? r = await showReportAiSheet(
+                  context,
+                  kind: 'feedback',
+                  model: report.model,
+                  promptVersion: report.promptVersion,
+                  content: _asText(),
+                );
+                if (r != null) bloc.add(TakeReportAiOutputReported(r));
+              },
+              child: const Text('Report this feedback'),
+            ),
           ),
         ),
       ],
@@ -375,7 +340,6 @@ class _NoJudgement extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final CoachState coach = context.watch<CoachBloc>().state;
     final String why = noAudio
         ? 'The microphone picked up no sound. Check that no other app is using it, then try again.'
@@ -384,16 +348,15 @@ class _NoJudgement extends StatelessWidget {
               ? 'The take was too quiet or too short to transcribe.'
               : 'Download the speech model to get a transcript and feedback.')
         : coach.hasCoachModel || coach.cloudConfigured
-        ? 'Feedback could not be written this time. Your measured results are above.'
+        ? 'The coach could not write it. Your measured results are above.'
         : 'Download the coach model in Coach settings for feedback on clarity, structure, vocabulary and impact.';
-    return AppCard(
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.info_outline, color: theme.colorScheme.outline),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: Text(why, style: theme.textTheme.bodyMedium)),
-        ],
-      ),
+    final bool canDownload = !noAudio && (hasWords ? !coach.hasCoachModel && !coach.cloudConfigured : !coach.hasSpeechModel);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SectionTitle(title: 'No feedback this time', subtitle: why),
+        if (canDownload) OutlinedButton(onPressed: () => context.push(AppRoutes.coachSettings), child: const Text('Open Coach settings')),
+      ],
     );
   }
 }

@@ -14,7 +14,7 @@ import 'package:speakup/features/challenges/presentation/bloc/challenges_event.d
 /// "7 days, 2 sessions a day".
 String challengeSummary(ChallengeDef def) => '${def.durationDays} days, ${def.tasksPerDay} ${def.tasksPerDay == 1 ? 'session' : 'sessions'} a day';
 
-/// Opens the card set aside for [day], or the topic list when there is none (or it has been deleted).
+/// Opens the card set aside for [day], or draws from the challenge's topic when there is none (or it has been deleted).
 Future<void> practiceChallengeDay(BuildContext context, ChallengeDef def, ChallengeProgress progress, int day) async {
   final String? cardId = progress.dailyPromptIds['$day'];
   final TopicCard? card = cardId == null ? null : (await context.read<CardRepository>().getByCardId(cardId)).toNullable();
@@ -22,7 +22,7 @@ Future<void> practiceChallengeDay(BuildContext context, ChallengeDef def, Challe
   if (card != null) {
     context.push(AppRoutes.timerSetup, extra: card);
   } else {
-    context.push(Uri(path: AppRoutes.categorySelect, queryParameters: <String, String>{'category': ?def.category}).toString());
+    context.push(AppRoutes.drawFrom(category: def.category));
   }
 }
 

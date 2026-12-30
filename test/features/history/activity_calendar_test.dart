@@ -14,8 +14,6 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Month'));
-    await tester.pump();
     for (int d = 1; d <= 31; d++) {
       expect(find.text('$d'), findsOneWidget);
     }

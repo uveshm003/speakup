@@ -56,12 +56,12 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('starts from the default timer, runs to the end, saves once and shows on Home', (WidgetTester tester) async {
+  testWidgets('starts from the default timer, runs to the end, saves once and counts towards the week', (WidgetTester tester) async {
     await start(tester);
     expect(find.widgetWithText(TextField, '45'), findsOneWidget);
     await tester.tap(find.text('Start speaking'));
     await settle(tester);
-    expect(find.text('Speaking'), findsOneWidget);
+    expect(find.text('Speaking, not recorded'), findsOneWidget);
 
     for (int i = 0; i < 48; i++) {
       await tester.pump(const Duration(seconds: 1));
@@ -71,9 +71,9 @@ void main() {
     expect(sessions.sessions.single.wasCompleted, isTrue);
     expect(sessions.sessions.single.durationSeconds, 45);
 
-    await tester.tap(find.text('Go home'));
+    await tester.tap(find.text('Done'));
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('Speak on these again'), 300, scrollable: find.byType(Scrollable).hitTestable().first);
+    expect(find.text('45 seconds spoken this week'), findsOneWidget);
     await close(tester);
   });
 
@@ -84,7 +84,7 @@ void main() {
     for (int i = 0; i < 10; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    await tester.tap(find.byIcon(Icons.stop));
+    await tester.tap(find.text('Stop'));
     await settle(tester);
     expect(find.text('Stop here?'), findsOneWidget);
     for (int i = 0; i < 70; i++) {
@@ -116,18 +116,18 @@ void main() {
     await start(tester, defaultTimer: 60);
     await tester.tap(find.text('Start speaking'));
     await settle(tester);
-    await tester.tap(find.byTooltip('Leave'));
+    await tester.tap(find.text('Leave'));
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Leave'));
     await settle(tester);
     expect(sessions.sessions, isEmpty);
-    expect(find.text('Speaking'), findsNothing);
+    expect(find.text('Speaking, not recorded'), findsNothing);
     await close(tester);
   });
 
   testWidgets('a length over an hour cannot be started', (WidgetTester tester) async {
     await start(tester);
-    await tester.tap(find.text('Minutes'));
+    await tester.tap(find.text('In minutes'));
     await tester.enterText(find.byType(TextField), '61');
     await tester.pump();
     expect(find.text('Enter a time up to 60 minutes'), findsOneWidget);

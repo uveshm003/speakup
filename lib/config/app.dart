@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -29,13 +30,16 @@ import 'package:speakup/features/coach/domain/repositories/take_repository.dart'
 import 'package:speakup/features/coach/domain/repositories/usage_repository.dart';
 import 'package:speakup/features/coach/presentation/bloc/coach_bloc.dart';
 import 'package:speakup/features/coach/presentation/bloc/coach_event.dart';
+import 'package:speakup/features/coach/presentation/bloc/progress_bloc.dart';
 import 'package:speakup/core/data/stub_repositories.dart';
 import 'package:speakup/core/utils/objectbox_store.dart';
 import 'package:speakup/features/card_draw/data/datasources/card_asset_data_source.dart';
 import 'package:speakup/features/card_draw/data/repositories/card_repository_impl.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
+import 'package:speakup/features/card_draw/presentation/bloc/category_bloc.dart';
 import 'package:speakup/features/custom_categories/data/repositories/category_repository_impl.dart';
 import 'package:speakup/features/custom_categories/domain/repositories/category_repository.dart';
+import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_bloc.dart';
 import 'package:speakup/features/favorites/presentation/bloc/favorites_bloc.dart';
 import 'package:speakup/features/history/presentation/bloc/history_bloc.dart';
 import 'package:speakup/features/home/presentation/bloc/home_bloc.dart';
@@ -82,6 +86,17 @@ class SpeakUpApp extends StatelessWidget {
               settingsRepository: context.read<SettingsRepository>(),
             ),
           ),
+          BlocProvider<CategoryBloc>(
+            create: (BuildContext context) =>
+                CategoryBloc(cardRepository: context.read<CardRepository>(), categoryRepository: context.read<CategoryRepository>()),
+          ),
+          BlocProvider<CustomCategoryBloc>(
+            create: (BuildContext context) =>
+                CustomCategoryBloc(categoryRepository: context.read<CategoryRepository>(), cardRepository: context.read<CardRepository>()),
+          ),
+          BlocProvider<ProgressBloc>(
+            create: (BuildContext context) => ProgressBloc(takes: context.read<TakeRepository>(), records: context.read<CoachRecordsRepository>()),
+          ),
           BlocProvider<NavigationBloc>(create: (_) => NavigationBloc()),
           BlocProvider<CoachBloc>(
             create: (BuildContext context) => CoachBloc(
@@ -119,7 +134,12 @@ class SpeakUpApp extends StatelessWidget {
                         data: mq.copyWith(
                           textScaler: TextScaler.linear((mq.textScaler.scale(1) * settingsState.settings.textSizeScale).clamp(0.8, 2.0)),
                         ),
-                        child: child ?? const SizedBox.shrink(),
+                        // Pages without an app bar would otherwise keep the light clock and icons of the
+                        // speaking page.
+                        child: AnnotatedRegion<SystemUiOverlayStyle>(
+                          value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       );
                     },
                   ),

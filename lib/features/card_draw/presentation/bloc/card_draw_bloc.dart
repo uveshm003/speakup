@@ -14,7 +14,7 @@ class CardDrawBloc extends Bloc<CardDrawEvent, CardDrawState> {
     on<CardDrawRequested>(_onDrawRequested);
     on<CardRedrawRequested>(_onRedrawRequested);
     on<CardFavoriteToggled>(_onFavoriteToggled);
-    on<CardDrawFlipPhaseChanged>(_onFlipPhaseChanged);
+    on<CardNotesEdited>(_onNotesEdited);
   }
 
   final CardRepository _cardRepository;
@@ -66,7 +66,6 @@ class CardDrawBloc extends Bloc<CardDrawEvent, CardDrawState> {
           CardDrawState(
             status: CardDrawStatus.success,
             currentCard: picked,
-            isAnimating: false,
             isFavorite: picked.isFavorite,
             drawCount: state.drawCount + 1,
             filterCategory: _category,
@@ -112,7 +111,8 @@ class CardDrawBloc extends Bloc<CardDrawEvent, CardDrawState> {
     });
   }
 
-  void _onFlipPhaseChanged(CardDrawFlipPhaseChanged event, Emitter<CardDrawState> emit) {
-    emit(state.copyWith(isAnimating: event.isAnimating));
+  void _onNotesEdited(CardNotesEdited event, Emitter<CardDrawState> emit) {
+    if (state.currentCard?.cardId != event.card.cardId) return;
+    emit(state.copyWith(currentCard: event.card));
   }
 }

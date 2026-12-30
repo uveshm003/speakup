@@ -3,13 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:speakup/config/router/app_routes.dart';
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
-import 'package:speakup/core/widgets/category_glyph.dart';
-import 'package:speakup/core/widgets/cue_card.dart';
-import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/empty_state_widget.dart';
+import 'package:speakup/core/widgets/page_body.dart';
+import 'package:speakup/core/widgets/prompt_text.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/practice/presentation/models/practice_route_args.dart';
 import 'package:speakup/features/practice/presentation/widgets/duration_picker.dart';
@@ -34,51 +32,35 @@ class _TimerSetupScreenState extends State<TimerSetupScreen> {
     final TopicCard? card = widget.card;
     if (card == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Practice')),
-        body: const Center(child: Text('No card to practice')),
+        appBar: AppBar(),
+        body: const EmptyStateWidget(title: 'There is no card to speak on.'),
       );
     }
     final int? seconds = _seconds;
-    final TextStyle titleStyle = Theme.of(context).textTheme.headlineSmall!.copyWith(height: 1.45);
+    final TextTheme text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('How long?')),
-      body: SingleChildScrollView(
-        padding: AppLayout.pagePadding(context),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                CueCard(
-                  ruleStyle: titleStyle,
-                  heading: CategoryLabel(category: card.category),
-                  child: Text(card.title, style: titleStyle),
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                const SectionTitle(title: 'Speak for'),
-                DurationPicker(initialSeconds: _initial, onChanged: (int? s) => setState(() => _seconds = s)),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  'Recording starts with the timer, so you can listen back later. It stays on this device.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        ),
+      appBar: AppBar(),
+      body: PageBody(
+        children: <Widget>[
+          PromptText(card.title),
+          const SizedBox(height: AppSpacing.md),
+          Text(cardMeta(card), style: text.bodySmall),
+          const SizedBox(height: AppSpacing.xxxl),
+          Text('Speak for', style: text.titleMedium),
+          DurationPicker(initialSeconds: _initial, onChanged: (int? s) => setState(() => _seconds = s)),
+          const SizedBox(height: AppSpacing.lg),
+          Text('Recording starts with the timer, so you can listen back later. It stays on this device.', style: text.bodySmall),
+        ],
       ),
       bottomNavigationBar: BottomActionBar(
-        child: FilledButton.icon(
-          style: AppTheme.liveButton(context),
+        child: FilledButton(
           onPressed: seconds == null
               ? null
               : () => context.pushReplacement(
                   AppRoutes.activePractice,
                   extra: ActivePracticeArgs(card: card, durationSeconds: seconds),
                 ),
-          icon: const Icon(Icons.mic),
-          label: const Text('Start speaking'),
+          child: const Text('Start speaking'),
         ),
       ),
     );

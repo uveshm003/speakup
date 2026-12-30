@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/router/app_routes.dart';
-import 'package:speakup/config/theme/app_layout.dart';
+import 'package:speakup/config/theme/app_colors.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/config/theme/speakup_theme_extension.dart';
 import 'package:speakup/core/services/recording_service.dart';
-import 'package:speakup/core/widgets/category_glyph.dart';
-import 'package:speakup/core/widgets/cue_card.dart';
+import 'package:speakup/core/widgets/live_page.dart';
+import 'package:speakup/core/widgets/voice_line.dart';
+import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
 import 'package:speakup/features/practice/presentation/bloc/timer_bloc.dart';
 import 'package:speakup/features/practice/presentation/bloc/timer_event.dart';
@@ -18,7 +19,7 @@ import 'package:speakup/features/practice/presentation/bloc/timer_state.dart';
 import 'package:speakup/features/practice/presentation/models/practice_route_args.dart';
 import 'package:speakup/features/practice/presentation/utils/practice_format.dart';
 
-/// The talk itself: the card to speak from, with the clock and microphone under it.
+/// The talk itself: the prompt to speak from, and the voice and the time left under it.
 class ActivePracticeScreen extends StatelessWidget {
   const ActivePracticeScreen({super.key, required this.args});
 
@@ -56,9 +57,18 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
   bool _leaving = false;
   bool _pausedByBackground = false;
 
+  final VoiceTrace _voice = VoiceTrace();
+  StreamSubscription<double>? _levels;
+
+  /// Finer than the timer's whole seconds, so the voice line fills evenly.
+  final Stopwatch _spoken = Stopwatch();
+
+  double get _progress => _spoken.elapsedMilliseconds / (widget.args.durationSeconds * 1000);
+
   @override
   void initState() {
     super.initState();
+    _spoken.start();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _startRecording(announceFailure: false));
   }
@@ -66,7 +76,9 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_levels?.cancel());
     unawaited(_recorder.dispose());
+    _voice.dispose();
     super.dispose();
   }
 
@@ -91,11 +103,13 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
   }
 
   void _pause() {
+    _spoken.stop();
     context.read<TimerBloc>().add(const TimerPaused());
     unawaited(_recorder.pauseRecording());
   }
 
   void _resume() {
+    _spoken.start();
     context.read<TimerBloc>().add(const TimerResumed());
     unawaited(_recorder.resumeRecording());
   }
@@ -112,10 +126,19 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
       if (started) _recordingPath = null;
     });
     if (started) {
+      _listen();
       if (context.read<TimerBloc>().state.status == TimerStatus.paused) unawaited(_recorder.pauseRecording());
     } else if (announceFailure) {
       _say('The microphone is not available. Check the permission in your device settings.');
     }
+  }
+
+  void _listen() {
+    unawaited(_levels?.cancel());
+    // The line is a picture of the talk, not a record of it: if the levels stop coming, only the picture stays flat.
+    _levels = _recorder.levels().listen((double level) {
+      if (_spoken.isRunning) _voice.hear(_progress, level);
+    }, onError: (_) {});
   }
 
   Future<void> _toggleRecording() async {
@@ -125,6 +148,7 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
       return;
     }
     setState(() => _micBusy = true);
+    unawaited(_levels?.cancel());
     final String? path = await _recorder.stopRecording();
     if (!mounted) return;
     setState(() {
@@ -188,26 +212,14 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle titleStyle = Theme.of(context).textTheme.headlineSmall!.copyWith(height: 1.45);
-    final Widget notes = SingleChildScrollView(
-      padding: AppLayout.pagePadding(context),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              CueCard(
-                ruleStyle: titleStyle,
-                heading: CategoryLabel(category: widget.args.card.category),
-                child: Text(widget.args.card.title, style: titleStyle),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              CardNotes(card: widget.args.card),
-            ],
-          ),
-        ),
-      ),
+    final TopicCard card = widget.args.card;
+    final Widget notes = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(card.title, style: Theme.of(context).textTheme.displaySmall?.copyWith(color: AppColorsLive.ink)),
+        const SizedBox(height: AppSpacing.xl),
+        CardNotes(card: card, live: true),
+      ],
     );
 
     return PopScope(
@@ -216,49 +228,40 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
         if (!didPop) _discard();
       },
       child: BlocConsumer<TimerBloc, TimerState>(
-        listenWhen: (TimerState p, TimerState c) => c.status == TimerStatus.completed && p.status != c.status,
-        listener: (BuildContext context, TimerState state) => _finish(elapsedSeconds: state.duration, completed: true),
-        builder: (BuildContext context, TimerState state) {
-          final Widget controls = _Controls(
+        listener: (BuildContext context, TimerState state) {
+          _voice.advance(_progress);
+          if (state.status == TimerStatus.completed) _finish(elapsedSeconds: state.duration, completed: true);
+        },
+        builder: (BuildContext context, TimerState state) => LivePage(
+          status: state.status == TimerStatus.paused
+              ? 'Paused'
+              : _isRecording
+              ? 'Recording'
+              : 'Speaking, not recorded',
+          leaveLabel: 'Leave',
+          onLeave: _discard,
+          notes: notes,
+          controls: _Controls(
             state: state,
+            voice: _voice,
             isRecording: _isRecording,
             hasTake: _recordingPath != null,
             onPause: _pause,
             onResume: _resume,
             onMic: _micBusy ? null : _toggleRecording,
             onStop: _stopEarly,
-          );
-          // Sideways phones are too short for the clock to sit under the card.
-          final bool sideBySide = MediaQuery.sizeOf(context).height < 480;
-          return Scaffold(
-            appBar: AppBar(
-              leading: IconButton(tooltip: 'Leave', icon: const Icon(Icons.close), onPressed: _discard),
-              title: Text(state.status == TimerStatus.paused ? 'Paused' : 'Speaking'),
-            ),
-            body: sideBySide
-                ? Row(
-                    children: <Widget>[
-                      Expanded(child: notes),
-                      Expanded(child: SingleChildScrollView(child: controls)),
-                    ],
-                  )
-                : Column(
-                    children: <Widget>[
-                      Expanded(child: notes),
-                      controls,
-                    ],
-                  ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Clock, microphone and the two buttons beside it.
+/// The voice so far, the time left, and the three things to do about it.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.state,
+    required this.voice,
     required this.isRecording,
     required this.hasTake,
     required this.onPause,
@@ -268,6 +271,7 @@ class _Controls extends StatelessWidget {
   });
 
   final TimerState state;
+  final VoiceTrace voice;
   final bool isRecording;
   final bool hasTake;
   final VoidCallback onPause;
@@ -277,115 +281,82 @@ class _Controls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final SpeakUpThemeTokens tokens = SpeakUpThemeTokens.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     final bool paused = state.status == TimerStatus.paused;
-    final bool lastSeconds = state.remaining <= 10 && !paused;
+    final ButtonStyle word = TextButton.styleFrom(
+      foregroundColor: AppColorsLive.ink,
+      textStyle: text.labelLarge,
+      minimumSize: const Size(AppSpacing.touch, 56),
+    );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: tokens.cardBackground,
-        border: Border(top: BorderSide(color: tokens.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.2,
-                    child: Text(
-                      formatPracticeMmSs(state.remaining),
-                      semanticsLabel: '${formatPracticeDurationLabel(state.remaining)} left',
-                      style: theme.textTheme.displayLarge?.copyWith(
-                        color: lastSeconds
-                            ? tokens.live
-                            : paused
-                            ? theme.colorScheme.onSurfaceVariant
-                            : null,
-                        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-                      ),
-                    ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        VoiceLine(trace: voice),
+        const SizedBox(height: AppSpacing.sm),
+        LiveClock(
+          time: formatPracticeMmSs(state.remaining),
+          caption: 'left of ${formatPracticeDurationLabel(state.duration)}',
+          semanticsLabel: '${formatPracticeDurationLabel(state.remaining)} left of ${formatPracticeDurationLabel(state.duration)}',
+          dimmed: paused,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.4,
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Flush.left(
+                    child: TextButton(style: word, onPressed: paused ? onResume : onPause, child: Text(paused ? 'Resume' : 'Pause')),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  ExcludeSemantics(
-                    child: LinearProgressIndicator(minHeight: 4, value: state.duration <= 0 ? 0 : (state.remaining / state.duration).clamp(0.0, 1.0)),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: _Control(
-                          icon: paused ? Icons.play_arrow : Icons.pause,
-                          label: paused ? 'Resume' : 'Pause',
-                          onTap: paused ? onResume : onPause,
-                        ),
-                      ),
-                      Expanded(
-                        child: _Control(
-                          icon: isRecording ? Icons.mic : Icons.mic_off_outlined,
-                          label: isRecording
-                              ? (paused ? 'On hold' : 'Recording')
-                              : hasTake
-                              ? 'Record again'
-                              : 'Record',
-                          background: isRecording ? tokens.live : null,
-                          foreground: isRecording ? tokens.onLive : null,
-                          onTap: onMic,
-                        ),
-                      ),
-                      Expanded(
-                        child: _Control(icon: Icons.stop, label: 'Stop', onTap: onStop),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
+              _Microphone(isRecording: isRecording, hasTake: hasTake, onPressed: onMic),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Flush.right(
+                    child: TextButton(style: word, onPressed: onStop, child: const Text('Stop')),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _Control extends StatelessWidget {
-  const _Control({required this.icon, required this.label, required this.onTap, this.background, this.foreground});
+/// The only round thing in the app. Filled while it is recording.
+class _Microphone extends StatelessWidget {
+  const _Microphone({required this.isRecording, required this.hasTake, required this.onPressed});
 
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final Color? background;
-  final Color? foreground;
+  final bool isRecording;
+  final bool hasTake;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return MergeSemantics(
-      child: Column(
-        children: <Widget>[
-          IconButton.outlined(
-            onPressed: onTap,
-            iconSize: 28,
-            style: IconButton.styleFrom(
-              fixedSize: const Size.square(64),
-              backgroundColor: background,
-              foregroundColor: foreground ?? theme.colorScheme.onSurface,
-              side: background == null ? BorderSide(color: theme.colorScheme.outline) : BorderSide.none,
-            ),
-            icon: Icon(icon),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(label, textAlign: TextAlign.center, style: theme.textTheme.labelMedium),
-        ],
+    return IconButton(
+      tooltip: isRecording
+          ? 'Stop recording'
+          : hasTake
+          ? 'Record again'
+          : 'Start recording',
+      onPressed: onPressed,
+      iconSize: 32,
+      style: IconButton.styleFrom(
+        fixedSize: const Size.square(72),
+        backgroundColor: isRecording ? AppColorsLive.ink : Colors.transparent,
+        foregroundColor: isRecording ? AppColorsLive.ground : AppColorsLive.ink,
+        disabledForegroundColor: AppColorsLive.soft,
+        side: BorderSide(color: isRecording ? AppColorsLive.ink : AppColorsLive.soft, width: 2),
       ),
+      icon: Icon(isRecording ? Icons.mic : Icons.mic_off_outlined),
     );
   }
 }

@@ -1,50 +1,35 @@
 import 'package:flutter/material.dart';
 
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 
-/// Section heading with optional trailing action (text button, icon, etc.).
+/// The name of a part of a page, with an optional line about it.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle({required this.title, super.key, this.trailing, this.subtitle});
+  const SectionTitle({required this.title, super.key, this.subtitle, this.trailing});
 
   final String title;
-  final Widget? trailing;
   final String? subtitle;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final bool wide = AppLayout.isWide(context);
-    final double scale = AppLayout.textScale(context);
-
-    final TextStyle titleStyle = theme.textTheme.headlineMedium!.copyWith(fontSize: (theme.textTheme.headlineMedium?.fontSize ?? 18) * scale);
-
-    final Widget titleRow = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(title, style: titleStyle),
-              if (subtitle != null) ...<Widget>[
-                SizedBox(height: wide ? AppSpacing.xs : AppSpacing.xs / 2),
-                Text(subtitle!, style: theme.textTheme.bodyMedium?.copyWith(fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 14) * scale)),
+    final TextTheme text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Semantics(header: true, child: Text(title, style: text.titleMedium)),
+                if (subtitle != null) Text(subtitle!, style: text.bodySmall),
               ],
-            ],
+            ),
           ),
-        ),
-        if (trailing != null) ...<Widget>[SizedBox(width: AppSpacing.md), trailing!],
-      ],
-    );
-
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints c) {
-        return Padding(
-          padding: EdgeInsets.only(bottom: wide ? AppSpacing.md : AppSpacing.sm),
-          child: titleRow,
-        );
-      },
+          ?trailing,
+        ],
+      ),
     );
   }
 }

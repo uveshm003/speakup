@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/router/app_routes.dart';
-import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/widgets/app_button.dart';
-import 'package:speakup/core/widgets/app_card.dart';
+import 'package:speakup/core/widgets/app_sheet.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
 import 'package:speakup/core/widgets/loading_widget.dart';
+import 'package:speakup/core/widgets/page_body.dart';
+import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
 
 import '../../domain/entities/scenario.dart';
 import '../bloc/coach_bloc.dart';
 import '../bloc/coach_state.dart';
 import '../bloc/scenario_library_bloc.dart';
 import '../widgets/coach_style.dart';
-import '../widgets/bullet_text.dart';
 
 /// Every scenario for the user's track. [roleplay] opens scenarios into a roleplay rather than a solo take.
 class ScenarioLibraryScreen extends StatelessWidget {
@@ -25,7 +27,6 @@ class ScenarioLibraryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final CoachState coach = context.watch<CoachBloc>().state;
     return BlocConsumer<ScenarioLibraryBloc, ScenarioLibraryState>(
       listener: (BuildContext context, ScenarioLibraryState state) {
@@ -38,38 +39,31 @@ class ScenarioLibraryScreen extends StatelessWidget {
       },
       builder: (BuildContext context, ScenarioLibraryState state) {
         return Scaffold(
-          appBar: AppBar(title: Text(roleplay ? 'Pick a roleplay' : 'Scenarios')),
+          appBar: AppBar(),
           body: switch (state.status) {
-            ScenarioLibraryStatus.loading => const LoadingWidget(),
-            ScenarioLibraryStatus.failure => EmptyStateWidget(icon: Icons.error_outline, title: 'Scenarios could not load', subtitle: state.message),
-            ScenarioLibraryStatus.ready => ListView(
-              padding: AppLayout.pagePadding(context),
+            ScenarioLibraryStatus.loading => const LoadingWidget(message: 'Finding scenarios…'),
+            ScenarioLibraryStatus.failure => EmptyStateWidget(title: 'The scenarios could not be loaded.', subtitle: state.message),
+            ScenarioLibraryStatus.ready => PageBody(
               children: <Widget>[
-                SectionTitle(title: 'Written for you', subtitle: 'From your profile, by the coach model'),
-                const SizedBox(height: AppSpacing.sm),
+                Semantics(header: true, child: Text(roleplay ? 'Pick a roleplay' : 'Pick a scenario', style: Theme.of(context).textTheme.titleLarge)),
+                const SizedBox(height: AppSpacing.xl),
+                const SectionTitle(title: 'Written for you', subtitle: 'From your profile, by the coach model'),
                 for (final Scenario s in state.generated)
                   _ScenarioRow(
                     scenario: s,
-                    locked: false,
                     onTap: () => showScenarioSheet(context, s, roleplay: roleplay),
                     onDelete: () => context.read<ScenarioLibraryBloc>().add(ScenarioGeneratedDeleted(s.id)),
                   ),
+                const SizedBox(height: AppSpacing.lg),
                 AppButton(
-                  label: state.generating ? 'Writing…' : 'Write a scenario for me',
-                  icon: const Icon(Icons.auto_awesome_outlined),
+                  label: state.generating ? 'Writing' : 'Write a scenario for me',
                   variant: AppButtonVariant.secondary,
                   isLoading: state.generating,
-                  fullWidth: true,
-                  onPressed: state.generating ? null : () => context.read<ScenarioLibraryBloc>().add(const ScenarioGenerateRequested()),
+                  onPressed: () => context.read<ScenarioLibraryBloc>().add(const ScenarioGenerateRequested()),
                 ),
                 for (final ScenarioPack pack in state.packs) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xl),
-                  SectionTitle(
-                    title: pack.title,
-                    subtitle: pack.summary,
-                    trailing: pack.isCore || coach.isPro ? null : Icon(Icons.lock_outline, size: 18, color: theme.colorScheme.outline),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.xxl),
+                  SectionTitle(title: pack.title, subtitle: pack.summary),
                   for (final Scenario s in pack.scenarios)
                     _ScenarioRow(
                       scenario: s,
@@ -79,7 +73,6 @@ class ScenarioLibraryScreen extends StatelessWidget {
                           : () => showScenarioSheet(context, s, roleplay: roleplay),
                     ),
                 ],
-                const SizedBox(height: AppSpacing.huge),
               ],
             ),
           },
@@ -90,96 +83,79 @@ class ScenarioLibraryScreen extends StatelessWidget {
 }
 
 class _ScenarioRow extends StatelessWidget {
-  const _ScenarioRow({required this.scenario, required this.locked, required this.onTap, this.onDelete});
+  const _ScenarioRow({required this.scenario, required this.onTap, this.locked = false, this.onDelete});
 
   final Scenario scenario;
+
+  /// Part of a pack that comes with Pro; tapping it explains Pro.
   final bool locked;
   final VoidCallback onTap;
   final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AppCard(
-        onTap: onTap,
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(scenario.title, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text('${scenario.frame.label} · ${formatSeconds(scenario.targetSeconds.toDouble())}', style: theme.textTheme.bodySmall),
-                ],
+    return RuledRow(
+      title: scenario.title,
+      spoken: true,
+      titleColor: locked ? Theme.of(context).colorScheme.onSurfaceVariant : null,
+      subtitle: '${scenario.frame.label}, about ${formatSeconds(scenario.targetSeconds.toDouble())}',
+      action: locked ? 'With Pro' : null,
+      trailing: onDelete == null
+          ? null
+          : Flush.right(
+              child: TextButton(
+                onPressed: onDelete,
+                child: Text('Delete', semanticsLabel: 'Delete ${scenario.title}'),
               ),
             ),
-            if (onDelete != null) IconButton(tooltip: 'Delete scenario', icon: const Icon(Icons.close), onPressed: onDelete),
-            Icon(locked ? Icons.lock_outline : Icons.chevron_right, color: theme.colorScheme.outline),
-          ],
-        ),
-      ),
+      onTap: onTap,
     );
   }
 }
 
 /// The brief, task and talking points, with the two ways to practise it.
 Future<void> showScenarioSheet(BuildContext context, Scenario s, {bool roleplay = false}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (BuildContext c) {
-      final ThemeData theme = Theme.of(c);
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(s.title, style: theme.textTheme.headlineMedium),
-              const SizedBox(height: AppSpacing.sm),
-              Text(s.brief, style: theme.textTheme.bodyLarge),
-              const SizedBox(height: AppSpacing.md),
-              Text('Your task', style: theme.textTheme.labelLarge),
-              Text(s.task, style: theme.textTheme.bodyMedium),
-              const SizedBox(height: AppSpacing.md),
-              Text('Structure: ${s.frame.label}', style: theme.textTheme.labelLarge),
-              Text(s.frame.steps.join('  →  '), style: theme.textTheme.bodyMedium),
-              const SizedBox(height: AppSpacing.md),
-              Text('Talking points', style: theme.textTheme.labelLarge),
-              for (final String p in s.talkingPoints) BulletText(p, style: theme.textTheme.bodyMedium),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Aim for about ${formatSeconds(s.targetSeconds.toDouble())} at ${s.minWpm}–${s.maxWpm} words a minute.',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton(
-                label: roleplay ? 'Start the roleplay' : 'Record a take',
-                icon: Icon(roleplay ? Icons.forum_outlined : Icons.mic_none),
-                fullWidth: true,
-                onPressed: () {
-                  Navigator.pop(c);
-                  context.push(roleplay ? AppRoutes.coachRoleplay : AppRoutes.coachRecord, extra: s);
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppButton(
-                label: roleplay ? 'Record a solo take instead' : 'Roleplay it instead',
-                variant: AppButtonVariant.ghost,
-                fullWidth: true,
-                onPressed: () {
-                  Navigator.pop(c);
-                  context.push(roleplay ? AppRoutes.coachRecord : AppRoutes.coachRoleplay, extra: s);
-                },
-              ),
-            ],
-          ),
+  return showAppSheet<void>(context, (BuildContext c) {
+    final TextTheme text = Theme.of(c).textTheme;
+    Widget part(String title, String body) => Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(title, style: text.titleMedium),
+          Text(body, style: text.bodyMedium),
+        ],
+      ),
+    );
+    return AppSheet(
+      title: s.title,
+      children: <Widget>[
+        Text(s.brief, style: text.bodyLarge),
+        part('Your task', s.task),
+        part(s.frame.label, structureLine(s.frame)),
+        const SizedBox(height: AppSpacing.lg),
+        Text('Talking points', style: text.titleMedium),
+        const SizedBox(height: AppSpacing.sm),
+        GuideList(guide: s.talkingPoints),
+        Text('Aim for about ${formatSeconds(s.targetSeconds.toDouble())}, at ${s.minWpm} to ${s.maxWpm} words a minute.', style: text.bodySmall),
+        const SizedBox(height: AppSpacing.xl),
+        AppButton(
+          label: roleplay ? 'Start the roleplay' : 'Record a take',
+          onPressed: () {
+            Navigator.pop(c);
+            context.push(roleplay ? AppRoutes.coachRoleplay : AppRoutes.coachRecord, extra: s);
+          },
         ),
-      );
-    },
-  );
+        const SizedBox(height: AppSpacing.sm),
+        AppButton(
+          label: roleplay ? 'Record a solo take instead' : 'Roleplay it instead',
+          variant: AppButtonVariant.ghost,
+          onPressed: () {
+            Navigator.pop(c);
+            context.push(roleplay ? AppRoutes.coachRecord : AppRoutes.coachRoleplay, extra: s);
+          },
+        ),
+      ],
+    );
+  });
 }

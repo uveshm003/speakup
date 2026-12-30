@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/widgets/section_title.dart';
 import 'package:speakup/features/card_draw/domain/entities/vocab_word.dart';
@@ -170,7 +171,9 @@ class _AddButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: TextButton.icon(onPressed: onPressed, icon: const Icon(Icons.add), label: Text(label)),
+      child: Flush.left(
+        child: TextButton(onPressed: onPressed, child: Text(label)),
+      ),
     );
   }
 }

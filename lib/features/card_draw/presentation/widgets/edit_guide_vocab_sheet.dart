@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/core/widgets/app_sheet.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/card_notes_editor.dart';
@@ -39,7 +40,7 @@ class _EditGuideVocabSheetState extends State<EditGuideVocabSheet> {
     result.fold(
       (failure) => setState(() {
         _saving = false;
-        _error = failure.message ?? 'Could not save';
+        _error = failure.message ?? 'The notes could not be saved';
       }),
       (TopicCard updated) => Navigator.of(context).pop(updated),
     );
@@ -48,30 +49,22 @@ class _EditGuideVocabSheetState extends State<EditGuideVocabSheet> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return Padding(
-      // Keeps the fields and the button above the keyboard.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Form(
-        key: _form,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(widget.card.title, style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xl),
-              CardNotesEditor(controller: _notes),
-              const SizedBox(height: AppSpacing.xl),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: Text(_error!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
-                ),
-              FilledButton(onPressed: _saving ? null : _save, child: const Text('Save')),
-            ],
-          ),
-        ),
+    return Form(
+      key: _form,
+      child: AppSheet(
+        title: 'Edit notes',
+        children: <Widget>[
+          Text(widget.card.title, style: theme.textTheme.headlineMedium),
+          const SizedBox(height: AppSpacing.xl),
+          CardNotesEditor(controller: _notes),
+          const SizedBox(height: AppSpacing.xl),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Text(_error!, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.error)),
+            ),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save notes')),
+        ],
       ),
     );
   }

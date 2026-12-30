@@ -1,96 +1,61 @@
 import 'package:flutter/material.dart';
 
-/// Light palette: a white index card on a cool grey desk, written on in ink.
-///
-/// Red is kept for speaking (the microphone, recording) and for the rule across the top of a card.
+/// Light palette: ink on white paper, with claret for the voice and for the one thing to do next.
 abstract final class AppColorsLight {
   AppColorsLight._();
 
-  static const Color desk = Color(0xFFE6EAF0);
-  static const Color card = Color(0xFFFFFFFF);
-  static const Color cardMuted = Color(0xFFF2F5F9);
-  static const Color cardStrong = Color(0xFFD8DFE9);
+  static const Color paper = Color(0xFFFFFFFF);
+  static const Color mist = Color(0xFFF5F2F4);
+  static const Color mistStrong = Color(0xFFEBE5E8);
 
-  static const Color ink = Color(0xFF16203A);
-  static const Color inkSoft = Color(0xFF465270);
-  static const Color inkFaint = Color(0xFF59657F);
-  static const Color onInk = Color(0xFFFFFFFF);
+  static const Color ink = Color(0xFF231A1F);
+  static const Color inkSoft = Color(0xFF6B5D65);
 
-  static const Color border = Color(0xFFC6CEDB);
-  static const Color borderStrong = Color(0xFF7E8BA3);
+  static const Color line = Color(0xFFDDD5DA);
+  static const Color lineStrong = Color(0xFF8A7A83);
 
-  /// The pale blue lines ruled across a card.
-  static const Color rule = Color(0xFFC9DDF1);
+  static const Color claret = Color(0xFF7C1D3F);
+  static const Color onClaret = Color(0xFFFFFFFF);
 
-  /// The red line under a card's heading.
-  static const Color margin = Color(0xFFDB4437);
+  /// Time that was cut short, and the target range of a measurement.
+  static const Color claretMuted = Color(0xFFC9A5B2);
 
-  static const Color live = Color(0xFFC62B20);
-  static const Color onLive = Color(0xFFFFFFFF);
-  static const Color liveContainer = Color(0xFFFBE4E1);
-  static const Color onLiveContainer = Color(0xFF6E130C);
-
-  static const Color error = Color(0xFFA3142A);
+  /// An orange red, so that a problem never looks like the claret of a button.
+  static const Color error = Color(0xFFA33B06);
   static const Color onError = Color(0xFFFFFFFF);
-  static const Color errorContainer = Color(0xFFF9DEE1);
-  static const Color onErrorContainer = Color(0xFF5E0A17);
-
-  static const Color scoreGood = Color(0xFF1C6E46);
-  static const Color scoreFair = Color(0xFF835300);
-  static const Color scoreWeak = Color(0xFFA3142A);
 }
 
-/// Dark palette: the same card under a lamp at night.
+/// Dark palette: the same page with the lights down.
 abstract final class AppColorsDark {
   AppColorsDark._();
 
-  static const Color desk = Color(0xFF0E131E);
-  static const Color card = Color(0xFF1A2232);
-  static const Color cardMuted = Color(0xFF222C3F);
-  static const Color cardStrong = Color(0xFF303C53);
+  static const Color paper = Color(0xFF171114);
+  static const Color mist = Color(0xFF231A1F);
+  static const Color mistStrong = Color(0xFF34272D);
 
-  static const Color ink = Color(0xFFEAEEF6);
-  static const Color inkSoft = Color(0xFFB0BACD);
-  static const Color inkFaint = Color(0xFF96A1B7);
-  static const Color onInk = Color(0xFF141B2B);
+  static const Color ink = Color(0xFFF3ECEF);
+  static const Color inkSoft = Color(0xFFB9A8B0);
 
-  static const Color border = Color(0xFF313C52);
-  static const Color borderStrong = Color(0xFF6C7992);
+  static const Color line = Color(0xFF3D2E35);
+  static const Color lineStrong = Color(0xFF8F7B85);
 
-  static const Color rule = Color(0xFF2B3D59);
-  static const Color margin = Color(0xFFF0685B);
+  /// Words and lines. Too light to fill a button, which uses [claretFill].
+  static const Color claret = Color(0xFFE58AA8);
+  static const Color onClaret = Color(0xFF33071A);
+  static const Color claretFill = Color(0xFFAC3560);
+  static const Color onClaretFill = Color(0xFFFFFFFF);
+  static const Color claretMuted = Color(0xFF7A4358);
 
-  static const Color live = Color(0xFFFF7A6D);
-  static const Color onLive = Color(0xFF330502);
-  static const Color liveContainer = Color(0xFF4A1A17);
-  static const Color onLiveContainer = Color(0xFFFFDAD5);
-
-  static const Color error = Color(0xFFFF8E9B);
-  static const Color onError = Color(0xFF3F0510);
-  static const Color errorContainer = Color(0xFF4F1622);
-  static const Color onErrorContainer = Color(0xFFFFD9DD);
-
-  static const Color scoreGood = Color(0xFF79D3A2);
-  static const Color scoreFair = Color(0xFFF0BC5E);
-  static const Color scoreWeak = Color(0xFFFF8E9B);
+  static const Color error = Color(0xFFF2976B);
+  static const Color onError = Color(0xFF3A1200);
 }
 
-/// Ink colours that tell the built-in topics apart. None is red, which means "speaking".
-abstract final class AppColorsCategory {
-  AppColorsCategory._();
+/// The page while someone is speaking. It is the same in both themes.
+abstract final class AppColorsLive {
+  AppColorsLive._();
 
-  static const Color plum = Color(0xFF7A3E6B);
-  static const Color blue = Color(0xFF2B5A9E);
-  static const Color moss = Color(0xFF3D6D2F);
-  static const Color slate = Color(0xFF3E5C76);
-  static const Color rust = Color(0xFF98501C);
-  static const Color umber = Color(0xFF5F5347);
-  static const Color rose = Color(0xFF954068);
-  static const Color violet = Color(0xFF5A4A9C);
-  static const Color pine = Color(0xFF2A6B62);
-  static const Color clay = Color(0xFF8C4A3C);
-  static const Color ochre = Color(0xFF7C5A00);
-
-  /// The same ink, lightened to stay readable on the dark card.
-  static Color onDark(Color ink) => Color.lerp(ink, const Color(0xFFFFFFFF), 0.55)!;
+  static const Color ground = Color(0xFF4F1029);
+  static const Color ink = Color(0xFFFFFFFF);
+  static const Color body = Color(0xFFF8E9EE);
+  static const Color soft = Color(0xFFEBC6D2);
 }

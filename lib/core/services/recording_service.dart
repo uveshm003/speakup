@@ -53,6 +53,9 @@ class RecordingService {
     }
   });
 
+  /// How loud the microphone is, ten times a second: 0 dBFS at most, falling towards silence. Listen once recording has started.
+  Stream<double> levels() => _recorder.onAmplitudeChanged(const Duration(milliseconds: 100)).map((Amplitude a) => a.current);
+
   Future<void> pauseRecording() => _inOrder(() async {
     if (!_isRecording) return;
     try {

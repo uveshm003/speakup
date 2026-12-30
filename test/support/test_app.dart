@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -8,14 +10,24 @@ import 'package:speakup/config/router/app_router.dart';
 import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/constants/app_constants.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
+import 'package:speakup/features/card_draw/presentation/bloc/category_bloc.dart';
 import 'package:speakup/features/challenges/domain/repositories/challenge_repository.dart';
 import 'package:speakup/features/challenges/presentation/bloc/challenges_bloc.dart';
+import 'package:speakup/features/coach/data/datasources/scenario_asset_source.dart';
 import 'package:speakup/features/coach/data/repositories/coach_profile_repository_impl.dart';
 import 'package:speakup/features/coach/data/repositories/coach_records_repository_impl.dart';
 import 'package:speakup/features/coach/data/repositories/memory_take_repository.dart';
+import 'package:speakup/features/coach/data/repositories/scenario_repository_impl.dart';
 import 'package:speakup/features/coach/data/repositories/usage_repository_impl.dart';
+import 'package:speakup/features/coach/domain/repositories/coach_records_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/entitlement_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/scenario_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/take_repository.dart';
+import 'package:speakup/features/coach/domain/repositories/usage_repository.dart';
 import 'package:speakup/features/coach/presentation/bloc/coach_bloc.dart';
+import 'package:speakup/features/coach/presentation/bloc/progress_bloc.dart';
 import 'package:speakup/features/custom_categories/domain/repositories/category_repository.dart';
+import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_bloc.dart';
 import 'package:speakup/features/favorites/presentation/bloc/favorites_bloc.dart';
 import 'package:speakup/features/history/presentation/bloc/history_bloc.dart';
 import 'package:speakup/features/home/presentation/bloc/home_bloc.dart';
@@ -27,6 +39,18 @@ import 'package:speakup/features/settings/presentation/bloc/settings_bloc.dart';
 
 import '../features/coach/fakes.dart';
 import 'memory_repositories.dart';
+
+/// Loads the app's own fonts, so text takes the room it takes on a phone. Without them every letter is a square.
+Future<void> loadAppFonts() async {
+  final List<dynamic> families = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
+  for (final Map<String, dynamic> family in families.cast<Map<String, dynamic>>()) {
+    final FontLoader loader = FontLoader(family['family'] as String);
+    for (final Map<String, dynamic> font in (family['fonts'] as List<dynamic>).cast<Map<String, dynamic>>()) {
+      loader.addFont(rootBundle.load(font['asset'] as String));
+    }
+    await loader.load();
+  }
+}
 
 /// Opens the Hive boxes the router and the coach read. Call from `setUpAll`.
 Future<void> openTestBoxes() async {
@@ -46,6 +70,7 @@ class TestApp extends StatelessWidget {
     required this.settings,
     required this.challenges,
     super.key,
+    this.takes,
     this.dark = false,
     this.textScale = 1,
   });
@@ -55,12 +80,14 @@ class TestApp extends StatelessWidget {
   final MemoryCategoryRepository categories;
   final MemorySettingsRepository settings;
   final MemoryChallengeRepository challenges;
+  final MemoryTakeRepository? takes;
   final bool dark;
   final double textScale;
 
   @override
   Widget build(BuildContext context) {
     final Box<String> coachBox = Hive.box<String>(AppConstants.hiveCoachBoxName);
+    final MemoryTakeRepository takes = this.takes ?? MemoryTakeRepository();
     return MultiRepositoryProvider(
       providers: <RepositoryProvider<dynamic>>[
         RepositoryProvider<CardRepository>.value(value: cards),
@@ -68,6 +95,11 @@ class TestApp extends StatelessWidget {
         RepositoryProvider<CategoryRepository>.value(value: categories),
         RepositoryProvider<SettingsRepository>.value(value: settings),
         RepositoryProvider<ChallengeRepository>.value(value: challenges),
+        RepositoryProvider<TakeRepository>.value(value: takes),
+        RepositoryProvider<ScenarioRepository>(create: (_) => ScenarioRepositoryImpl(ScenarioAssetSource(PlatformAssetBundle()), coachBox)),
+        RepositoryProvider<CoachRecordsRepository>(create: (_) => CoachRecordsRepositoryImpl(coachBox)),
+        RepositoryProvider<UsageRepository>(create: (_) => UsageRepositoryImpl(coachBox)),
+        RepositoryProvider<EntitlementRepository>(create: (_) => FakeEntitlements()),
       ],
       child: MultiBlocProvider(
         providers: <BlocProvider<dynamic>>[
@@ -84,6 +116,15 @@ class TestApp extends StatelessWidget {
           BlocProvider<HomeBloc>(
             create: (_) => HomeBloc(cardRepository: cards, sessionRepository: sessions, settingsRepository: settings),
           ),
+          BlocProvider<CategoryBloc>(
+            create: (_) => CategoryBloc(cardRepository: cards, categoryRepository: categories),
+          ),
+          BlocProvider<CustomCategoryBloc>(
+            create: (_) => CustomCategoryBloc(categoryRepository: categories, cardRepository: cards),
+          ),
+          BlocProvider<ProgressBloc>(
+            create: (_) => ProgressBloc(takes: takes, records: CoachRecordsRepositoryImpl(coachBox)),
+          ),
           BlocProvider<NavigationBloc>(create: (_) => NavigationBloc()),
           BlocProvider<ChallengesBloc>(
             create: (_) => ChallengesBloc(challengeRepository: challenges, cardRepository: cards),
@@ -92,7 +133,7 @@ class TestApp extends StatelessWidget {
             create: (_) => CoachBloc(
               ai: Future<FakeAiServices>.value(FakeAiServices()),
               profiles: CoachProfileRepositoryImpl(coachBox),
-              takes: MemoryTakeRepository(),
+              takes: takes,
               records: CoachRecordsRepositoryImpl(coachBox),
               usage: UsageRepositoryImpl(coachBox),
               entitlements: FakeEntitlements(),

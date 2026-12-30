@@ -14,7 +14,6 @@ import '../domain/repositories/usage_repository.dart';
 import 'bloc/coach_bloc.dart';
 import 'bloc/coach_event.dart';
 import 'bloc/paywall_bloc.dart';
-import 'bloc/progress_bloc.dart';
 import 'bloc/roleplay_bloc.dart';
 import 'bloc/scenario_library_bloc.dart';
 import 'bloc/take_bloc.dart';
@@ -23,17 +22,16 @@ import 'screens/coach_hub_screen.dart';
 import 'screens/coach_settings_screen.dart';
 import 'screens/coach_setup_screen.dart';
 import 'screens/paywall_screen.dart';
-import 'screens/progress_screen.dart';
 import 'screens/record_take_screen.dart';
 import 'screens/roleplay_screen.dart';
 import 'screens/scenario_library_screen.dart';
 import 'screens/take_report_screen.dart';
 
-/// The coach's screens and their screen-scoped blocs, mounted under `/coach` by the app router.
+/// The coach's screens and their screen-scoped blocs, under the Coach tab.
 abstract final class CoachRoutes {
   static Widget _missing(String what) => Scaffold(
     appBar: AppBar(),
-    body: EmptyStateWidget(icon: Icons.search_off, title: '$what not found'),
+    body: EmptyStateWidget(title: '$what not found'),
   );
 
   static List<RouteBase> routes({required GlobalKey<NavigatorState> parent, required Page<void> Function(GoRouterState, Widget) page}) => <RouteBase>[
@@ -97,18 +95,6 @@ abstract final class CoachRoutes {
           ),
         );
       },
-    ),
-    GoRoute(
-      path: 'progress',
-      parentNavigatorKey: parent,
-      pageBuilder: (BuildContext context, GoRouterState s) => page(
-        s,
-        BlocProvider<ProgressBloc>(
-          create: (BuildContext c) =>
-              ProgressBloc(takes: c.read<TakeRepository>(), records: c.read<CoachRecordsRepository>())..add(const ProgressLoadRequested()),
-          child: const ProgressScreen(),
-        ),
-      ),
     ),
     GoRoute(
       path: 'roleplay',

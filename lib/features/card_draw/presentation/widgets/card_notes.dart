@@ -1,61 +1,82 @@
 import 'package:flutter/material.dart';
 
+import 'package:speakup/core/widgets/flush.dart';
+import 'package:speakup/config/theme/app_colors.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/core/widgets/section_title.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/domain/entities/vocab_word.dart';
 
 /// Talking points and useful words of a card, one under the other.
 class CardNotes extends StatelessWidget {
-  const CardNotes({required this.card, super.key, this.onEdit});
+  const CardNotes({required this.card, super.key, this.onEdit, this.live = false});
 
   final TopicCard card;
 
   /// Offered when a section is empty.
   final VoidCallback? onEdit;
 
+  /// Drawn on the claret page someone is speaking from: parts with nothing in them are left out.
+  final bool live;
+
   @override
   Widget build(BuildContext context) {
+    final bool points = card.guide.isNotEmpty || !live;
+    final bool words = card.vocabBoost.isNotEmpty || !live;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SectionTitle(title: 'Talking points'),
-        GuideList(guide: card.guide, onEdit: onEdit),
-        const SizedBox(height: AppSpacing.xxl),
-        const SectionTitle(title: 'Useful words'),
-        VocabList(words: card.vocabBoost, onEdit: onEdit),
+        if (points) ...<Widget>[
+          if (!live) const _Heading('Talking points'),
+          if (card.guide.isEmpty)
+            _Empty('There are no talking points on this card yet.', onEdit: onEdit)
+          else
+            GuideList(guide: card.guide, live: live),
+        ],
+        if (points && words) const SizedBox(height: AppSpacing.lg),
+        if (words) ...<Widget>[
+          _Heading('Useful words', live: live),
+          if (card.vocabBoost.isEmpty)
+            _Empty('There are no words on this card yet.', onEdit: onEdit)
+          else
+            VocabList(words: card.vocabBoost, live: live),
+        ],
       ],
     );
   }
 }
 
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {this.live = false});
+
+  final String text;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: live ? AppColorsLive.soft : null)),
+    ),
+  );
+}
+
 class GuideList extends StatelessWidget {
-  const GuideList({required this.guide, super.key, this.onEdit});
+  const GuideList({required this.guide, super.key, this.live = false});
 
   final List<String> guide;
-  final VoidCallback? onEdit;
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    if (guide.isEmpty) return _Empty(message: 'No talking points on this card yet.', onEdit: onEdit);
+    final TextStyle? style = Theme.of(context).textTheme.headlineSmall?.copyWith(color: live ? AppColorsLive.body : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        for (int i = 0; i < guide.length; i++)
+        for (final String point in guide)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: <Widget>[
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 28),
-                  child: Text('${i + 1}.', style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-                ),
-                Expanded(child: Text(guide[i], style: text.bodyLarge)),
-              ],
-            ),
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            child: Text(point, style: style),
           ),
       ],
     );
@@ -63,34 +84,53 @@ class GuideList extends StatelessWidget {
 }
 
 class VocabList extends StatelessWidget {
-  const VocabList({required this.words, super.key, this.onEdit});
+  const VocabList({required this.words, super.key, this.live = false});
 
   final List<VocabWord> words;
-  final VoidCallback? onEdit;
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    if (words.isEmpty) return _Empty(message: 'No words on this card yet.', onEdit: onEdit);
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle? word = text.headlineSmall?.copyWith(fontSize: 18, fontWeight: FontWeight.w600, color: live ? AppColorsLive.ink : null);
+    final TextStyle? meaning = text.bodySmall?.copyWith(color: live ? AppColorsLive.soft : null);
+    final Color line = live ? AppColorsLive.soft.withValues(alpha: 0.3) : Theme.of(context).colorScheme.outlineVariant;
+    // Word and meaning side by side, until large text leaves too little room for both.
+    final bool stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         for (final VocabWord w in words)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Text.rich(
-              TextSpan(
-                children: <InlineSpan>[
-                  TextSpan(
-                    text: w.word,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  if (w.meaning.isNotEmpty)
-                    TextSpan(
-                      text: '\n${w.meaning}',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
-                ],
+          MergeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: line)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: stacked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(w.word, style: word),
+                          if (w.meaning.isNotEmpty) Text(w.meaning, style: meaning),
+                        ],
+                      )
+                    : LayoutBuilder(
+                        builder: (BuildContext context, BoxConstraints c) => Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: <Widget>[
+                            // Meanings line up, and a long word takes the room it needs rather than breaking.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(minWidth: c.maxWidth * 0.38, maxWidth: c.maxWidth * 0.6),
+                              child: Text(w.word, style: word),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(child: Text(w.meaning, style: meaning)),
+                          ],
+                        ),
+                      ),
               ),
             ),
           ),
@@ -100,7 +140,7 @@ class VocabList extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.message, this.onEdit});
+  const _Empty(this.message, {this.onEdit});
 
   final String message;
   final VoidCallback? onEdit;
@@ -110,8 +150,11 @@ class _Empty extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(message, style: Theme.of(context).textTheme.bodyMedium),
-        if (onEdit != null) TextButton(onPressed: onEdit, child: const Text('Add some')),
+        Text(message, style: Theme.of(context).textTheme.bodySmall),
+        if (onEdit != null)
+          Flush.left(
+            child: TextButton(onPressed: onEdit, child: const Text('Add some')),
+          ),
       ],
     );
   }

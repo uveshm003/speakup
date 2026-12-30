@@ -11,30 +11,19 @@ import 'category_event.dart';
 import 'category_state.dart';
 
 class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
-  CategoryBloc({required CardRepository cardRepository, required CategoryRepository categoryRepository, String? initialCategoryKey})
+  CategoryBloc({required CardRepository cardRepository, required CategoryRepository categoryRepository})
     : _cardRepository = cardRepository,
       _categoryRepository = categoryRepository,
-      _initialCategoryKey = initialCategoryKey,
       super(const CategoryState()) {
     on<CategoryLoadRequested>(_onLoad);
-    on<CategoryFilterChanged>(_onCategoryFilter);
     on<DifficultyFilterChanged>(_onDifficultyFilter);
   }
 
   final CardRepository _cardRepository;
   final CategoryRepository _categoryRepository;
-  final String? _initialCategoryKey;
 
   List<TopicCard> _cards = <TopicCard>[];
   List<CustomCategory> _customCats = <CustomCategory>[];
-
-  bool _isValidSelection(String key) {
-    if (key.startsWith('custom:')) {
-      final String id = key.substring('custom:'.length);
-      return _customCats.any((CustomCategory c) => c.categoryId == id);
-    }
-    return kBuiltInBrowseCategories.any((BuiltInCategoryDef d) => d.name == key);
-  }
 
   List<TopicCard> _applyDifficulty(List<TopicCard> list, DifficultyFilter filter) {
     final Difficulty? d = filter.asDifficulty;
@@ -64,7 +53,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     return (b: b, i: i, a: a);
   }
 
-  CategoryState _computeState({required String? selectedKey, required DifficultyFilter difficultyFilter}) {
+  CategoryState _computeState(DifficultyFilter difficultyFilter) {
     final List<TopicCard> cards = _cards;
     final List<TopicCard> allFiltered = _applyDifficulty(cards, difficultyFilter);
 
@@ -110,14 +99,14 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       status: CategoryLoadStatus.success,
       items: items,
       allFilteredCount: allFiltered.length,
-      selectedCategoryKey: selectedKey,
       difficultyFilter: difficultyFilter,
       errorMessage: null,
     );
   }
 
   Future<void> _onLoad(CategoryLoadRequested event, Emitter<CategoryState> emit) async {
-    emit(state.copyWith(status: CategoryLoadStatus.loading, clearErrorMessage: true));
+    // A refresh keeps the list and the chosen level on screen; only the first load shows that it is loading.
+    if (state.status != CategoryLoadStatus.success) emit(state.copyWith(status: CategoryLoadStatus.loading, clearErrorMessage: true));
 
     final cardsEither = await _cardRepository.getAll();
     final catsEither = await _categoryRepository.getAll();
@@ -134,25 +123,13 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     _cards = cardsEither.fold((l) => throw StateError(''), (r) => r);
     _customCats = catsEither.fold((l) => throw StateError(''), (r) => r);
 
-    String? selected = _initialCategoryKey;
-    if (selected != null && !_isValidSelection(selected)) {
-      selected = null;
-    }
-
-    emit(_computeState(selectedKey: selected, difficultyFilter: DifficultyFilter.all));
-  }
-
-  void _onCategoryFilter(CategoryFilterChanged event, Emitter<CategoryState> emit) {
-    if (state.status != CategoryLoadStatus.success) {
-      return;
-    }
-    emit(_computeState(selectedKey: event.categoryKey, difficultyFilter: state.difficultyFilter));
+    emit(_computeState(state.difficultyFilter));
   }
 
   void _onDifficultyFilter(DifficultyFilterChanged event, Emitter<CategoryState> emit) {
     if (state.status != CategoryLoadStatus.success) {
       return;
     }
-    emit(_computeState(selectedKey: state.selectedCategoryKey, difficultyFilter: event.filter));
+    emit(_computeState(event.filter));
   }
 }

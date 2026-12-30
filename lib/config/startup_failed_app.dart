@@ -20,7 +20,6 @@ class StartupFailedApp extends StatelessWidget {
       home: Scaffold(
         body: SafeArea(
           child: EmptyStateWidget(
-            icon: Icons.error_outline,
             title: 'SpeakUp could not open its storage',
             subtitle: 'Your cards and sessions are still on this device. Free up some space if it is full, then try again.',
             action: FilledButton(onPressed: onRetry, child: const Text('Try again')),

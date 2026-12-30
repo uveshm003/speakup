@@ -3,63 +3,46 @@ import 'package:flutter/material.dart';
 import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 
-/// Empty / zero-state block: optional custom illustration, icon fallback, copy, CTA.
+/// Nothing to show, or something went wrong: one sentence, what it means, and the way on.
 class EmptyStateWidget extends StatelessWidget {
-  const EmptyStateWidget({required this.title, super.key, this.subtitle, this.illustration, this.icon, this.action, this.iconSize = 40});
-
-  /// Custom artwork (e.g. [SvgPicture] from assets) — takes precedence over [icon].
-  final Widget? illustration;
-
-  /// Used when [illustration] is null.
-  final IconData? icon;
+  const EmptyStateWidget({required this.title, super.key, this.subtitle, this.action, this.fill = true, this.centered = true});
 
   final String title;
   final String? subtitle;
   final Widget? action;
-  final double iconSize;
+
+  /// Fills the page. Turn off to use it inside a scrolling column.
+  final bool fill;
+
+  /// Sits in the middle of a wide page rather than against the side list.
+  final bool centered;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final bool wide = AppLayout.isWide(context);
-    final double scale = AppLayout.textScale(context);
-    final double maxW = wide ? 420 : double.infinity;
-
-    final Widget visual =
-        illustration ?? (icon != null ? Icon(icon, size: iconSize * scale, color: theme.colorScheme.onSurfaceVariant) : const SizedBox.shrink());
-
-    return Center(
+    final TextTheme text = Theme.of(context).textTheme;
+    final Widget content = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(title, style: text.headlineLarge),
+            if (subtitle != null) ...<Widget>[const SizedBox(height: AppSpacing.sm), Text(subtitle!, style: text.bodyMedium)],
+            if (action != null) ...<Widget>[const SizedBox(height: AppSpacing.xl), action!],
+          ],
+        ),
+      ),
+    );
+    if (!fill) return content;
+    return SafeArea(
       // Scrolls when large text or a short window leaves too little room.
-      child: SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxW),
-          child: Padding(
-            padding: EdgeInsets.all(wide ? AppSpacing.xxl : AppSpacing.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                visual,
-                SizedBox(height: wide ? AppSpacing.xl : AppSpacing.lg),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium?.copyWith(fontSize: (theme.textTheme.headlineMedium?.fontSize ?? 18) * scale),
-                ),
-                if (subtitle != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    subtitle!,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 14) * scale,
-                    ),
-                  ),
-                ],
-                if (action != null) ...<Widget>[SizedBox(height: wide ? AppSpacing.xl : AppSpacing.lg), action!],
-              ],
-            ),
-          ),
+      child: Align(
+        alignment: centered ? const Alignment(0, -0.3) : Alignment.topLeft,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: AppLayout.gutter(context)),
+          child: content,
         ),
       ),
     );

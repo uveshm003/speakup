@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/core/widgets/word_tabs.dart';
 import 'package:speakup/features/practice/presentation/utils/practice_format.dart';
 
-/// Common lengths as chips, plus a field for any other length up to an hour.
+/// Common lengths as words to choose from, plus a field for any other length up to an hour.
 class DurationPicker extends StatefulWidget {
   const DurationPicker({required this.initialSeconds, required this.onChanged, super.key});
 
@@ -71,27 +72,21 @@ class _DurationPickerState extends State<DurationPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            for (final int s in _presets)
-              ChoiceChip(label: Text(formatPracticeDurationLabel(s)), selected: !_custom && _seconds == s, onSelected: (_) => _pick(s)),
-            ChoiceChip(
-              label: const Text('Other'),
-              selected: _custom,
-              onSelected: (_) {
-                if (_custom) return;
-                setState(() {
-                  _custom = true;
-                  _fillField();
-                });
-              },
-            ),
-          ],
+        // 0 stands for "Other".
+        WordOptions<int>(
+          options: <(int, String)>[for (final int s in _presets) (s, formatPracticeDurationLabel(s)), (0, 'Other')],
+          selected: _custom ? 0 : _seconds,
+          onSelected: (int s) {
+            if (s != 0) return _pick(s);
+            if (_custom) return;
+            setState(() {
+              _custom = true;
+              _fillField();
+            });
+          },
         ),
         if (_custom) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _field,
             keyboardType: TextInputType.number,
@@ -102,16 +97,11 @@ class _DurationPickerState extends State<DurationPicker> {
             ),
             onChanged: (_) => _readField(),
           ),
-          const SizedBox(height: AppSpacing.md),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const <ButtonSegment<bool>>[
-              ButtonSegment<bool>(value: false, label: Text('Seconds')),
-              ButtonSegment<bool>(value: true, label: Text('Minutes')),
-            ],
-            selected: <bool>{_minutes},
-            onSelectionChanged: (Set<bool> next) {
-              _minutes = next.first;
+          WordOptions<bool>(
+            options: const <(bool, String)>[(false, 'In seconds'), (true, 'In minutes')],
+            selected: _minutes,
+            onSelected: (bool minutes) {
+              _minutes = minutes;
               _readField();
             },
           ),
