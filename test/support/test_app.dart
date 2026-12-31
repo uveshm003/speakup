@@ -25,6 +25,7 @@ import 'package:speakup/features/coach/domain/repositories/scenario_repository.d
 import 'package:speakup/features/coach/domain/repositories/take_repository.dart';
 import 'package:speakup/features/coach/domain/repositories/usage_repository.dart';
 import 'package:speakup/features/coach/presentation/bloc/coach_bloc.dart';
+import 'package:speakup/features/coach/presentation/bloc/coach_event.dart';
 import 'package:speakup/features/coach/presentation/bloc/progress_bloc.dart';
 import 'package:speakup/features/custom_categories/domain/repositories/category_repository.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_bloc.dart';
@@ -71,6 +72,7 @@ class TestApp extends StatelessWidget {
     required this.challenges,
     super.key,
     this.takes,
+    this.ai,
     this.dark = false,
     this.textScale = 1,
   });
@@ -81,8 +83,15 @@ class TestApp extends StatelessWidget {
   final MemorySettingsRepository settings;
   final MemoryChallengeRepository challenges;
   final MemoryTakeRepository? takes;
-  final bool dark;
-  final double textScale;
+
+  /// What the coach can do on this device. Everything but the downloads, unless given.
+  final FakeAiServices? ai;
+
+  /// Null to follow the device, as the app does out of the box.
+  final bool? dark;
+
+  /// Null to follow the device.
+  final double? textScale;
 
   @override
   Widget build(BuildContext context) {
@@ -131,24 +140,31 @@ class TestApp extends StatelessWidget {
           ),
           BlocProvider<CoachBloc>(
             create: (_) => CoachBloc(
-              ai: Future<FakeAiServices>.value(FakeAiServices()),
+              ai: Future<FakeAiServices>.value(ai ?? FakeAiServices()),
               profiles: CoachProfileRepositoryImpl(coachBox),
               takes: takes,
               records: CoachRecordsRepositoryImpl(coachBox),
               usage: UsageRepositoryImpl(coachBox),
               entitlements: FakeEntitlements(),
-            ),
+            )..add(const CoachStarted()),
           ),
         ],
         child: MaterialApp.router(
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
-          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          themeMode: switch (dark) {
+            null => ThemeMode.system,
+            true => ThemeMode.dark,
+            false => ThemeMode.light,
+          },
           routerConfig: appRouter,
-          builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-            child: child!,
-          ),
+          builder: (BuildContext context, Widget? child) => switch (textScale) {
+            null => child!,
+            final double scale => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+          },
         ),
       ),
     );
