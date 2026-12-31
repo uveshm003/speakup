@@ -82,7 +82,10 @@ class LivePartner implements RoleplayPartner {
       await _session!.sendTextRealtime('Begin the conversation now by saying: "$_openingLine"');
       final Stream<Uint8List> mic = await _recorder.startPcmStream();
       // Hung up while it was connecting: what has started since then has to stop.
-      if (_state.status == RoleplayStatus.ended) return _shutDown();
+      if (_state.status == RoleplayStatus.ended) {
+        await _shutDown();
+        return;
+      }
       _mic = mic.listen((Uint8List chunk) {
         _session?.sendAudioRealtime(InlineDataPart('audio/pcm;rate=${CoachRecorder.sampleRate}', chunk));
       });
