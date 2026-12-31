@@ -16,4 +16,5 @@ export 'spoken_time.dart';
 export 'swipe_to_delete.dart';
 export 'undo_snack_bar.dart';
 export 'voice_line.dart';
+export 'whole_words.dart';
 export 'word_tabs.dart';

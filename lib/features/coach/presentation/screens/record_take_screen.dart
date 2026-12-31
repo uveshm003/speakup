@@ -12,6 +12,8 @@ import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/voice_line.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
 
+import 'package:speakup/core/widgets/whole_words.dart';
+
 import '../../domain/entities/scenario.dart';
 import '../../domain/usecases/analyse_take.dart';
 import '../bloc/coach_bloc.dart';
@@ -99,7 +101,7 @@ class _Ready extends StatelessWidget {
         children: <Widget>[
           Text(scenario.title, style: text.bodySmall),
           const SizedBox(height: AppSpacing.sm),
-          Semantics(header: true, child: Text(scenario.task, style: text.headlineLarge)),
+          Semantics(header: true, child: WholeWords(scenario.task, style: text.headlineLarge)),
           const SizedBox(height: AppSpacing.md),
           Text(structureLine(scenario.frame), style: text.bodyMedium),
           const SizedBox(height: AppSpacing.xxl),
@@ -144,7 +146,7 @@ class _Recording extends StatelessWidget {
       notes: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(scenario.task, style: text.displaySmall?.copyWith(color: AppColorsLive.ink)),
+          WholeWords(scenario.task, style: text.displaySmall?.copyWith(color: AppColorsLive.ink)),
           const SizedBox(height: AppSpacing.md),
           Text(structureLine(scenario.frame), style: text.bodyMedium?.copyWith(color: AppColorsLive.soft)),
           const SizedBox(height: AppSpacing.xl),

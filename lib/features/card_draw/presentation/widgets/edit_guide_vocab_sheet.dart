@@ -36,7 +36,7 @@ class _EditGuideVocabSheetState extends State<EditGuideVocabSheet> {
       _error = null;
     });
     final result = await widget.repo.updateCardContent(cardId: widget.card.cardId, guide: _notes.guide, vocab: _notes.words);
-    if (!mounted) return;
+    if (!mounted || !stillOpen(context)) return;
     result.fold(
       (failure) => setState(() {
         _saving = false;

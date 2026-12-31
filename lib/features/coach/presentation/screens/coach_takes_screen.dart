@@ -106,11 +106,9 @@ class CoachTakesScreen extends StatelessWidget {
                         spoken: true,
                         subtitle: '${dates.formatMediumDate(r.createdAt)}, ${formatSeconds(r.seconds)} with the ${r.persona.label.toLowerCase()}',
                         onTap: () => _showRoleplay(context, r),
-                        trailing: Flush.right(
-                          child: TextButton(
-                            onPressed: () => context.read<ProgressBloc>().add(ProgressRoleplayDeleted(r.id)),
-                            child: Text('Delete', semanticsLabel: 'Delete roleplay ${r.scenarioTitle}'),
-                          ),
+                        button: TextButton(
+                          onPressed: () => context.read<ProgressBloc>().add(ProgressRoleplayDeleted(r.id)),
+                          child: Text('Delete', semanticsLabel: 'Delete roleplay ${r.scenarioTitle}'),
                         ),
                       ),
                   ],

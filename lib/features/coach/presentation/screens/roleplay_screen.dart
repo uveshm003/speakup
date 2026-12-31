@@ -59,53 +59,60 @@ class RoleplayScreen extends StatelessWidget {
             }
             final TextTheme text = Theme.of(context).textTheme;
             final double gutter = AppLayout.gutter(context);
-            return Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: AppLayout.readingWidth + gutter * 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: gutter),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              state.live ? 'This is a live call. Speak any time; headphones help.' : 'Hold the button while you speak.',
-                              style: text.bodySmall,
+            return SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: AppLayout.readingWidth + gutter * 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: gutter),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                ended
+                                    ? 'The conversation is over.'
+                                    : state.live
+                                    ? 'This is a live call. Speak any time; headphones help.'
+                                    : 'Hold the button while you speak.',
+                                style: text.bodySmall,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Text(formatSeconds(p.seconds), style: text.titleMedium?.copyWith(fontFeatures: AppTextStyles.figures)),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView(
+                          reverse: true,
+                          padding: EdgeInsets.symmetric(horizontal: gutter, vertical: AppSpacing.lg),
+                          children: <Widget>[
+                            // It scrolls with the conversation: at large text it is taller than a small phone has room for.
+                            if (ended) ...<Widget>[_Ended(state: state), const SizedBox(height: AppSpacing.lg)],
+                            for (final RoleplayLine l in p.lines.reversed) RoleplayLineView(line: l, persona: bloc.scenario.persona.label),
+                          ],
+                        ),
+                      ),
+                      for (final (String message, bool isError) in <(String, bool)>[(p.notice, false), (p.error, true)])
+                        if (message.isNotEmpty)
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, 0),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(message, style: text.bodySmall?.copyWith(color: isError ? Theme.of(context).colorScheme.error : null)),
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.md),
-                          Text(formatSeconds(p.seconds), style: text.titleMedium?.copyWith(fontFeatures: AppTextStyles.figures)),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView(
-                        reverse: true,
-                        padding: EdgeInsets.symmetric(horizontal: gutter, vertical: AppSpacing.lg),
-                        children: <Widget>[
-                          for (final RoleplayLine l in p.lines.reversed) RoleplayLineView(line: l, persona: bloc.scenario.persona.label),
-                        ],
-                      ),
-                    ),
-                    for (final (String message, bool isError) in <(String, bool)>[(p.notice, false), (p.error, true)])
-                      if (message.isNotEmpty)
+                      if (!ended)
                         Padding(
-                          padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, 0),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(message, style: text.bodySmall?.copyWith(color: isError ? Theme.of(context).colorScheme.error : null)),
-                          ),
+                          padding: EdgeInsets.symmetric(horizontal: gutter, vertical: AppSpacing.lg),
+                          child: _Controls(state: state),
                         ),
-                    SafeArea(
-                      top: false,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: gutter, vertical: AppSpacing.lg),
-                        child: ended ? _Ended(state: state) : _Controls(state: state),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -186,7 +193,12 @@ class _Ended extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text('The conversation is over. It is saved in Progress.', style: Theme.of(context).textTheme.bodyMedium),
+        Text(
+          state.partner.lines.any((RoleplayLine l) => l.speaker == RoleplaySpeaker.user)
+              ? 'It is saved in Progress.'
+              : 'You did not say anything, so there is nothing to save.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
         const SizedBox(height: AppSpacing.md),
         AppButton(label: 'Done', onPressed: () => context.pop()),
         if (state.partner.lines.any((RoleplayLine l) => l.speaker == RoleplaySpeaker.partner))

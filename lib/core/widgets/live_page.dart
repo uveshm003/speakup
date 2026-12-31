@@ -40,22 +40,26 @@ class LivePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(status, style: text.titleSmall?.copyWith(color: AppColorsLive.soft)),
+                    // What there is to say comes first: this line stops growing so the prompt keeps its room.
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.3,
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(status, style: text.titleSmall?.copyWith(color: AppColorsLive.soft)),
+                            ),
                           ),
-                        ),
-                        Flush.right(
-                          child: TextButton(
-                            style: TextButton.styleFrom(foregroundColor: AppColorsLive.soft),
-                            onPressed: onLeave,
-                            child: Text(leaveLabel),
+                          Flush.right(
+                            child: TextButton(
+                              style: TextButton.styleFrom(foregroundColor: AppColorsLive.soft),
+                              onPressed: onLeave,
+                              child: Text(leaveLabel),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Expanded(

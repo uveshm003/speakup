@@ -97,17 +97,9 @@ class _CoachSetupScreenState extends State<CoachSetupScreen> {
           ),
           Text(_track.description, style: text.bodySmall),
           const SizedBox(height: AppSpacing.xl),
-          TextField(
-            controller: _role,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: student ? 'What you study (optional)' : 'Your role (optional)'),
-          ),
+          _OptionalField(label: student ? 'What you study' : 'Your role', controller: _role),
           const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: _industry,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: student ? 'Where you want to work (optional)' : 'Your industry (optional)'),
-          ),
+          _OptionalField(label: student ? 'Where you want to work' : 'Your industry', controller: _industry),
           const SizedBox(height: AppSpacing.xxl),
           const SectionTitle(title: 'What do you want to get better at?', subtitle: 'Pick as many as you like.'),
           Wrap(
@@ -141,6 +133,33 @@ class _CoachSetupScreenState extends State<CoachSetupScreen> {
       bottomNavigationBar: BottomActionBar(
         child: FilledButton(onPressed: _save, child: const Text('Save')),
       ),
+    );
+  }
+}
+
+/// The question stands above the field, where it can wrap. A field cuts its own label short.
+class _OptionalField extends StatelessWidget {
+  const _OptionalField({required this.label, required this.controller});
+
+  final String label;
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ExcludeSemantics(child: Text(label, style: Theme.of(context).textTheme.titleMedium)),
+        const SizedBox(height: AppSpacing.sm),
+        Semantics(
+          label: label,
+          child: TextField(
+            controller: controller,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(hintText: 'Optional'),
+          ),
+        ),
+      ],
     );
   }
 }

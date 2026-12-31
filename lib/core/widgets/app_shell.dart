@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -128,7 +130,10 @@ class _AppShellState extends State<AppShell> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _SideList(selected: shellIndex, onSelected: _onTabSelected),
-                  Expanded(child: widget.navigationShell),
+                  // The list has already stepped clear of a cutout on its side.
+                  Expanded(
+                    child: MediaQuery.removePadding(context: context, removeLeft: true, child: widget.navigationShell),
+                  ),
                 ],
               ),
             )
@@ -184,9 +189,14 @@ class _SideList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The list widens with its words, up to a point: past it they would take the page's room.
+    return MediaQuery.withClampedTextScaling(maxScaleFactor: 1.4, child: Builder(builder: _list));
+  }
+
+  Widget _list(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return SizedBox(
-      width: AppLayout.sideListWidth,
+      width: AppLayout.sideListWidth * math.max(1, MediaQuery.textScalerOf(context).scale(1)) + MediaQuery.paddingOf(context).left,
       child: SafeArea(
         right: false,
         child: LayoutBuilder(

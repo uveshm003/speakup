@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/theme/app_colors.dart';
+import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/core/widgets/whole_words.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/domain/entities/vocab_word.dart';
 
@@ -76,7 +78,7 @@ class GuideList extends StatelessWidget {
         for (final String point in guide)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-            child: Text(point, style: style),
+            child: WholeWords(point, style: style),
           ),
       ],
     );
@@ -96,45 +98,47 @@ class VocabList extends StatelessWidget {
     final TextStyle? meaning = text.bodySmall?.copyWith(color: live ? AppColorsLive.soft : null);
     final Color line = live ? AppColorsLive.soft.withValues(alpha: 0.3) : Theme.of(context).colorScheme.outlineVariant;
     // Word and meaning side by side, until large text leaves too little room for both.
-    final bool stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (final VocabWord w in words)
-          MergeSemantics(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: line)),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints c) {
+        final bool stacked = AppLayout.isTight(context, c.maxWidth);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (final VocabWord w in words)
+              MergeSemantics(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: line)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: stacked
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              WholeWords(w.word, style: word),
+                              if (w.meaning.isNotEmpty) Text(w.meaning, style: meaning),
+                            ],
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: <Widget>[
+                              // Meanings line up, and a long word takes the room it needs rather than breaking.
+                              ConstrainedBox(
+                                constraints: BoxConstraints(minWidth: c.maxWidth * 0.38, maxWidth: c.maxWidth * 0.6),
+                                child: WholeWords(w.word, style: word),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(child: Text(w.meaning, style: meaning)),
+                            ],
+                          ),
+                  ),
+                ),
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: stacked
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(w.word, style: word),
-                          if (w.meaning.isNotEmpty) Text(w.meaning, style: meaning),
-                        ],
-                      )
-                    : LayoutBuilder(
-                        builder: (BuildContext context, BoxConstraints c) => Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: <Widget>[
-                            // Meanings line up, and a long word takes the room it needs rather than breaking.
-                            ConstrainedBox(
-                              constraints: BoxConstraints(minWidth: c.maxWidth * 0.38, maxWidth: c.maxWidth * 0.6),
-                              child: Text(w.word, style: word),
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(child: Text(w.meaning, style: meaning)),
-                          ],
-                        ),
-                      ),
-              ),
-            ),
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

@@ -131,11 +131,9 @@ class _SavedRow extends StatelessWidget {
       spoken: true,
       subtitle: cardMeta(card),
       onTap: onOpen,
-      trailing: Flush.right(
-        child: Tooltip(
-          message: 'Take out of Saved',
-          child: TextButton(onPressed: onRemove, child: const Text('Remove')),
-        ),
+      button: Tooltip(
+        message: 'Take out of Saved',
+        child: TextButton(onPressed: onRemove, child: const Text('Remove')),
       ),
     );
   }

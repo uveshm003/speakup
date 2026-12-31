@@ -24,29 +24,29 @@ class ModelTile extends StatelessWidget {
       builder: (BuildContext context, CoachState state) {
         final ModelState m = state.model(spec.id);
         final CoachBloc bloc = context.read<CoachBloc>();
-        Widget trailing;
+        Widget? button;
         String subtitle = '${spec.description} ${spec.sizeLabel}.';
         switch (m.phase) {
           case ModelPhase.unsupported:
-            trailing = const SizedBox.shrink();
             subtitle = m.message;
           case ModelPhase.notInstalled:
           case ModelPhase.failed:
-            trailing = TextButton(
+            button = TextButton(
               style: AppTheme.accentText(context),
               onPressed: () => bloc.add(CoachModelInstallRequested(spec)),
               child: Text(m.phase == ModelPhase.failed ? 'Retry' : 'Download'),
             );
             if (m.phase == ModelPhase.failed) subtitle = '${m.message} ${spec.sizeLabel}.';
           case ModelPhase.downloading:
-            trailing = TextButton(onPressed: () => bloc.add(CoachModelCancelRequested(spec.id)), child: const Text('Cancel'));
+            button = TextButton(onPressed: () => bloc.add(CoachModelCancelRequested(spec.id)), child: const Text('Cancel'));
             subtitle = 'Downloading ${(m.progress * 100).round()}% of ${spec.sizeLabel}';
           case ModelPhase.installed:
-            trailing = TextButton(
+            button = TextButton(
               onPressed: () async {
                 final bool? ok = await showDialog<bool>(
                   context: context,
                   builder: (BuildContext c) => AlertDialog(
+                    scrollable: true,
                     title: Text('Delete ${spec.title}?'),
                     content: Text('This frees ${spec.sizeLabel}. You can download it again later.'),
                     actions: <Widget>[
@@ -64,7 +64,7 @@ class ModelTile extends StatelessWidget {
         return RuledRow(
           title: spec.title,
           subtitle: subtitle,
-          trailing: Flush.right(child: trailing),
+          button: button,
           below: m.phase == ModelPhase.downloading
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -98,6 +98,7 @@ class CoachPromptListener extends StatelessWidget {
         final bool? go = await showDialog<bool>(
           context: context,
           builder: (BuildContext c) => AlertDialog(
+            scrollable: true,
             title: const Text('Not on Wi-Fi'),
             content: Text('${spec.title} is ${spec.sizeLabel}. Download it over mobile data?'),
             actions: <Widget>[

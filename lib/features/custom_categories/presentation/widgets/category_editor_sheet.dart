@@ -96,7 +96,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     return BlocConsumer<CustomCategoryBloc, CustomCategoryState>(
       listenWhen: (CustomCategoryState p, CustomCategoryState c) => c.opSeq != p.opSeq || c.errorMessage != p.errorMessage,
       listener: (BuildContext context, CustomCategoryState state) {
-        if (!_saving) return;
+        if (!_saving || !stillOpen(context)) return;
         if (state.errorMessage == null) {
           Navigator.of(context).pop();
         } else {

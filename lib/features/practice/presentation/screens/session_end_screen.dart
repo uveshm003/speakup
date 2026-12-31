@@ -8,6 +8,7 @@ import 'package:speakup/core/widgets/empty_state_widget.dart';
 import 'package:speakup/core/widgets/loading_widget.dart';
 import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/spoken_time.dart';
+import 'package:speakup/core/widgets/whole_words.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/practice/presentation/bloc/session_end_bloc.dart';
 import 'package:speakup/features/practice/presentation/bloc/session_end_event.dart';
@@ -80,7 +81,7 @@ class _Summary extends StatelessWidget {
         const SizedBox(height: AppSpacing.xs),
         Text(_line, style: text.bodyMedium),
         const SizedBox(height: AppSpacing.xxl),
-        Text(card.title, style: text.headlineLarge),
+        WholeWords(card.title, style: text.headlineLarge),
         const SizedBox(height: AppSpacing.lg),
         SpokenLine(
           seconds: state.elapsedSeconds,

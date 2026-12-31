@@ -67,15 +67,56 @@ class _CardNotesEditorState extends State<CardNotesEditor> {
   /// Fields being taken out are still on screen this frame, so their controllers go after it.
   void _disposeLater(VoidCallback dispose) => WidgetsBinding.instance.addPostFrameCallback((_) => dispose());
 
-  void _removePoint(int i) {
+  // A second tap can land before the row has gone. Going by the row and not by its place, it cannot take out the next one.
+  void _removePoint(TextEditingController point) {
     if (_guide.length == 1) {
       _guide.first.clear();
       return;
     }
-    setState(() => _disposeLater(_guide.removeAt(i).dispose));
+    setState(() {
+      if (_guide.remove(point)) _disposeLater(point.dispose);
+    });
   }
 
+  void _removeWord(_WordFields word) => setState(() {
+    if (_words.remove(word)) _disposeLater(word.dispose);
+  });
+
+  void _addPoint() => setState(() {
+    if (_guide.length < CardNotesController.maxPoints) _guide.add(TextEditingController());
+  });
+
+  void _addWord() => setState(() {
+    if (_words.length < CardNotesController.maxWords) _words.add(_WordFields('', ''));
+  });
+
   void _movePoint(int from, int to) => setState(() => _guide.insert(to, _guide.removeAt(from)));
+
+  Widget _pointRow(TextEditingController point, int i) => Padding(
+    key: ObjectKey(point),
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Row(
+      children: <Widget>[
+        ReorderableDragStartListener(
+          index: i,
+          child: const Padding(
+            padding: EdgeInsets.only(right: AppSpacing.md),
+            child: Icon(Icons.drag_handle, semanticLabel: 'Drag to reorder'),
+          ),
+        ),
+        Expanded(
+          child: TextFormField(
+            controller: point,
+            minLines: 1,
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(hintText: 'Point ${i + 1}'),
+          ),
+        ),
+        IconButton(tooltip: 'Remove point ${i + 1}', icon: const Icon(Icons.close), onPressed: () => _removePoint(point)),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -89,39 +130,14 @@ class _CardNotesEditorState extends State<CardNotesEditor> {
           buildDefaultDragHandles: false,
           itemCount: _guide.length,
           onReorderItem: _movePoint,
-          itemBuilder: (BuildContext context, int i) => Padding(
-            key: ObjectKey(_guide[i]),
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Row(
-              children: <Widget>[
-                ReorderableDragStartListener(
-                  index: i,
-                  child: const Padding(
-                    padding: EdgeInsets.only(right: AppSpacing.md),
-                    child: Icon(Icons.drag_handle, semanticLabel: 'Drag to reorder'),
-                  ),
-                ),
-                Expanded(
-                  child: TextFormField(
-                    controller: _guide[i],
-                    minLines: 1,
-                    maxLines: 3,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(hintText: 'Point ${i + 1}'),
-                  ),
-                ),
-                IconButton(tooltip: 'Remove point ${i + 1}', icon: const Icon(Icons.close), onPressed: () => _removePoint(i)),
-              ],
-            ),
-          ),
+          itemBuilder: (BuildContext context, int i) => _pointRow(_guide[i], i),
         ),
-        if (_guide.length < CardNotesController.maxPoints)
-          _AddButton(label: 'Add a point', onPressed: () => setState(() => _guide.add(TextEditingController()))),
+        if (_guide.length < CardNotesController.maxPoints) _AddButton(label: 'Add a point', onPressed: _addPoint),
         const SizedBox(height: AppSpacing.xl),
         const SectionTitle(title: 'Useful words', subtitle: 'Up to ${CardNotesController.maxWords}, with their meanings'),
-        for (int i = 0; i < _words.length; i++)
+        for (final (int i, _WordFields word) in _words.indexed)
           Padding(
-            key: ObjectKey(_words[i]),
+            key: ObjectKey(word),
             padding: const EdgeInsets.only(bottom: AppSpacing.lg),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,14 +146,14 @@ class _CardNotesEditorState extends State<CardNotesEditor> {
                   child: Column(
                     children: <Widget>[
                       TextFormField(
-                        controller: _words[i].word,
+                        controller: word.word,
                         decoration: const InputDecoration(hintText: 'Word'),
                         validator: (String? v) =>
-                            (v ?? '').trim().isEmpty && _words[i].meaning.text.trim().isNotEmpty ? 'Add the word for this meaning' : null,
+                            (v ?? '').trim().isEmpty && word.meaning.text.trim().isNotEmpty ? 'Add the word for this meaning' : null,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       TextFormField(
-                        controller: _words[i].meaning,
+                        controller: word.meaning,
                         minLines: 1,
                         maxLines: 3,
                         textCapitalization: TextCapitalization.sentences,
@@ -146,16 +162,11 @@ class _CardNotesEditorState extends State<CardNotesEditor> {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Remove word ${i + 1}',
-                  icon: const Icon(Icons.close),
-                  onPressed: () => setState(() => _disposeLater(_words.removeAt(i).dispose)),
-                ),
+                IconButton(tooltip: 'Remove word ${i + 1}', icon: const Icon(Icons.close), onPressed: () => _removeWord(word)),
               ],
             ),
           ),
-        if (_words.length < CardNotesController.maxWords)
-          _AddButton(label: 'Add a word', onPressed: () => setState(() => _words.add(_WordFields('', '')))),
+        if (_words.length < CardNotesController.maxWords) _AddButton(label: 'Add a word', onPressed: _addWord),
       ],
     );
   }
