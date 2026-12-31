@@ -86,7 +86,6 @@ class FakeRecorder extends RecordPlatform {
   @override
   Stream<RecordState> onStateChanged(String recorderId) => const Stream<RecordState>.empty();
 
-  @override
   void setOnConfigChanged(String recorderId, void Function(RecordConfig config)? handler) {}
 
   @override
