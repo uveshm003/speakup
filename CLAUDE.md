@@ -18,6 +18,16 @@ flutter test test/features/settings/presentation/bloc/settings_bloc_test.dart  #
 flutter test --name "substring of test name"                  # single test by name
 ```
 
+### Testing screens without a phone
+
+`test/ui/` builds every screen with the real fonts on phones, tablets and landscape, in light and dark, at text sizes up to 2x. It fails on overflows, cut or broken words, controls under the system bars, unnamed buttons and weak contrast. The `monkey_*` files tap, drag, type, go back and rotate at random from fixed seeds. Add a new screen or sheet to the matching `sweep_*_test.dart`.
+
+```bash
+flutter test -j 6                                         # everything, files in parallel
+UI_SHOTS=/tmp/shots flutter test test/ui                  # also write a PNG of each screen
+MONKEY_RUNS=60 flutter test -j 2 test/ui/monkey_even_test.dart test/ui/monkey_odd_test.dart
+```
+
 `build_runner` is **required before the first build and after any change** to Freezed models (`*.freezed.dart`), ObjectBox entities (regenerates `lib/objectbox.g.dart` + `lib/objectbox-model.json`), or Hive adapters (`*.g.dart`). Note: `hive_generator_io` is used instead of the classic `hive_generator` because the latter conflicts with `objectbox_generator` over `source_gen`.
 
 ## Architecture
