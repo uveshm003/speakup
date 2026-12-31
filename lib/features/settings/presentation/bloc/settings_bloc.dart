@@ -88,12 +88,19 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       return;
     }
     emit(state.copyWith(dbActionStatus: DbActionStatus.loading, activeDbAction: DbAction.export, clearDbActionMessage: true));
-    final result = await _dbService.exportAndShare();
+    final result = await _dbService.exportAndShare(origin: event.origin);
     result.fold(
       (failure) => emit(
         state.copyWith(dbActionStatus: DbActionStatus.failure, clearActiveDbAction: true, dbActionMessage: failure.message ?? 'Export failed'),
       ),
-      (_) => emit(state.copyWith(dbActionStatus: DbActionStatus.success, clearActiveDbAction: true, dbActionMessage: 'Backup ready')),
+      (bool shared) => emit(
+        state.copyWith(
+          dbActionStatus: DbActionStatus.success,
+          clearActiveDbAction: true,
+          dbActionMessage: shared ? 'Backup ready' : null,
+          clearDbActionMessage: !shared,
+        ),
+      ),
     );
   }
 

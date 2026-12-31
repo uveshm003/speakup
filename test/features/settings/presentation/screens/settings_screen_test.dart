@@ -62,7 +62,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Confirm the destructive action.
-      await tester.tap(find.text('Delete everything'));
+      await tester.tap(find.text('Delete all'));
       await tester.pumpAndSettle();
 
       verify(() => mockSettingsBloc.add(const DatabaseDeleteRequested())).called(1);

@@ -50,6 +50,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (seconds != null && mounted) context.read<SettingsBloc>().add(DefaultTimerChanged(seconds));
   }
 
+  void _backUp() => context.read<SettingsBloc>().add(DatabaseExportRequested(origin: centreOf(context)));
+
   Future<void> _restore() async {
     try {
       final PlatformFile? file = await FilePicker.pickFile(
@@ -133,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: running(DbAction.export)
                     ? 'Writing the file…'
                     : 'Save your cards, sessions and saved list to a file. Recordings are not included.',
-                onTap: busy ? null : () => context.read<SettingsBloc>().add(const DatabaseExportRequested()),
+                onTap: busy ? null : _backUp,
               ),
               RuledRow(
                 title: 'Restore',
@@ -223,12 +225,14 @@ class _DeleteConfirmDialogState extends State<_DeleteConfirmDialog> {
             'It cannot be undone. The cards that come with the app stay.',
           ),
           const SizedBox(height: AppSpacing.lg),
+          const Text('Type DELETE to confirm.'),
+          const SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _typed,
             textCapitalization: TextCapitalization.characters,
             autocorrect: false,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Type DELETE to confirm'),
+            decoration: const InputDecoration(hintText: 'DELETE'),
           ),
         ],
       ),
@@ -237,7 +241,7 @@ class _DeleteConfirmDialogState extends State<_DeleteConfirmDialog> {
         FilledButton(
           style: AppTheme.destructiveButton(context),
           onPressed: canDelete ? () => Navigator.of(context).pop(true) : null,
-          child: const Text('Delete everything'),
+          child: const Text('Delete all'),
         ),
       ],
     );
