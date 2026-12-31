@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:speakup/config/theme/app_spacing.dart';
+import 'package:speakup/core/widgets/app_sheet.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
 import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/section_title.dart';
@@ -65,7 +66,7 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
     );
     final CardRepository repo = context.read<CardRepository>();
     final result = _existing == null ? await repo.addCustomCard(card) : await repo.updateCustomCard(card);
-    if (!mounted) return;
+    if (!mounted || !stillOpen(context)) return;
 
     result.fold((failure) {
       setState(() => _saving = false);

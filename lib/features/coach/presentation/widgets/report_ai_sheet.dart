@@ -67,10 +67,12 @@ class _ReportAiSheetState extends State<_ReportAiSheet> {
             ],
           ),
         ),
+        Text('Anything to add?', style: theme.textTheme.bodyMedium),
+        const SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _note,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Anything to add (optional)'),
+          decoration: const InputDecoration(hintText: 'Optional'),
         ),
         const SizedBox(height: AppSpacing.lg),
         AppButton(label: 'Save report', onPressed: () => Navigator.pop(context, _build())),
@@ -80,8 +82,14 @@ class _ReportAiSheetState extends State<_ReportAiSheet> {
           variant: AppButtonVariant.secondary,
           onPressed: () async {
             final AiOutputReport r = _build();
-            await SharePlus.instance.share(ShareParams(text: r.toShareText(), subject: 'SpeakUp AI report'));
-            if (context.mounted) Navigator.pop(context, r);
+            try {
+              await SharePlus.instance.share(
+                ShareParams(text: r.toShareText(), subject: 'SpeakUp AI report', sharePositionOrigin: centreOf(context)),
+              );
+            } catch (_) {
+              // The report is still saved on the phone.
+            }
+            if (context.mounted && stillOpen(context)) Navigator.pop(context, r);
           },
         ),
       ],

@@ -35,6 +35,7 @@ class CoachSettingsScreen extends StatelessWidget {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext c) => AlertDialog(
+        scrollable: true,
         title: const Text('Delete all coach data?'),
         content: const Text(
           'This removes every take, recording, transcript, roleplay and report, your coach profile and '

@@ -17,5 +17,8 @@ abstract final class AppLayout {
 
   static bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width > AppSpacing.wideBreakpoint;
 
+  /// Whether large text leaves too little of [width] for words side by side, so they go one above the other.
+  static bool isTight(BuildContext context, double width) => width / MediaQuery.textScalerOf(context).scale(1) < 250;
+
   static double gutter(BuildContext context) => isWide(context) ? AppSpacing.xxl : AppSpacing.xl;
 }

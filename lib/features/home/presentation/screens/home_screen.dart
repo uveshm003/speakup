@@ -196,16 +196,35 @@ class _TodayState extends State<_Today> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ] else ...<Widget>[
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              ConstrainedBox(constraints: const BoxConstraints(minWidth: 220), child: speak),
-              another,
-              if (!widget.notesBeside) notes,
-              SaveCardButton(card: card, onChanged: (_) => context.read<HomeBloc>().add(const HomeLoadRequested())),
-            ],
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints c) {
+              final Widget main = ConstrainedBox(constraints: const BoxConstraints(minWidth: 220), child: speak);
+              final Widget words = Wrap(
+                spacing: AppSpacing.sm,
+                children: <Widget>[
+                  another,
+                  if (!widget.notesBeside) notes,
+                  SaveCardButton(card: card, onChanged: (_) => context.read<HomeBloc>().add(const HomeLoadRequested())),
+                ],
+              );
+              // Beside the button when all of them fit there, or else together under it.
+              return c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= 580
+                  ? Row(
+                      children: <Widget>[
+                        main,
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: words),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        main,
+                        const SizedBox(height: AppSpacing.xs),
+                        Flush.left(child: words),
+                      ],
+                    );
+            },
           ),
           const SizedBox(height: AppSpacing.lg),
           Text('Speak for', style: text.bodySmall),

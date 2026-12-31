@@ -11,6 +11,7 @@ import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/services/recording_service.dart';
 import 'package:speakup/core/widgets/live_page.dart';
 import 'package:speakup/core/widgets/voice_line.dart';
+import 'package:speakup/core/widgets/whole_words.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
 import 'package:speakup/features/practice/presentation/bloc/timer_bloc.dart';
@@ -178,6 +179,7 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: Text(body),
         actions: <Widget>[
@@ -216,7 +218,7 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
     final Widget notes = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(card.title, style: Theme.of(context).textTheme.displaySmall?.copyWith(color: AppColorsLive.ink)),
+        WholeWords(card.title, style: Theme.of(context).textTheme.displaySmall?.copyWith(color: AppColorsLive.ink)),
         const SizedBox(height: AppSpacing.xl),
         CardNotes(card: card, live: true),
       ],
@@ -310,7 +312,7 @@ class _Controls extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Flush.left(
-                    child: TextButton(style: word, onPressed: paused ? onResume : onPause, child: Text(paused ? 'Resume' : 'Pause')),
+                    child: TextButton(style: word, onPressed: paused ? onResume : onPause, child: _OneLine(paused ? 'Resume' : 'Pause')),
                   ),
                 ),
               ),
@@ -319,7 +321,7 @@ class _Controls extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: Flush.right(
-                    child: TextButton(style: word, onPressed: onStop, child: const Text('Stop')),
+                    child: TextButton(style: word, onPressed: onStop, child: const _OneLine('Stop')),
                   ),
                 ),
               ),
@@ -329,6 +331,16 @@ class _Controls extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The words either side of the microphone, which cannot wrap and so shrink on the narrowest screens.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 }
 
 /// The only round thing in the app. Filled while it is recording.

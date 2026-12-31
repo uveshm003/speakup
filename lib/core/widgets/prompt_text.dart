@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:speakup/core/widgets/whole_words.dart';
 import 'package:speakup/features/card_draw/domain/entities/difficulty.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 
@@ -22,7 +23,7 @@ class PromptText extends StatelessWidget {
             : theme.displaySmall;
         return Semantics(
           header: true,
-          child: Text(text, style: style?.copyWith(color: color)),
+          child: WholeWords(text, style: style?.copyWith(color: color)),
         );
       },
     );

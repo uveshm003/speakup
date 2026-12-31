@@ -56,15 +56,16 @@ class ActionPair extends StatelessWidget {
       onPressed: onSecondary,
       child: Text(secondary, textAlign: TextAlign.center),
     );
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[main, other]);
-    }
-    return Row(
-      children: <Widget>[
-        other,
-        const SizedBox(width: AppSpacing.md),
-        Expanded(child: main),
-      ],
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints c) => AppLayout.isTight(context, c.maxWidth)
+          ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[main, other])
+          : Row(
+              children: <Widget>[
+                other,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: main),
+              ],
+            ),
     );
   }
 }

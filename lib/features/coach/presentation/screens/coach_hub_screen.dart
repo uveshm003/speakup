@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/router/app_routes.dart';
+import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/ai/models/model_catalog.dart';
@@ -11,6 +12,7 @@ import 'package:speakup/core/widgets/loading_widget.dart';
 import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/whole_words.dart';
 
 import '../../domain/entities/coach_preferences.dart';
 import '../../domain/entities/coach_profile.dart';
@@ -159,26 +161,38 @@ class _PreparingFor extends StatelessWidget {
     final TextTheme text = Theme.of(context).textTheme;
     final bool hasEvent = profile.upcomingEvent.isNotEmpty;
     final String about = profile.role.isEmpty ? profile.track.description : profile.role;
-    return Row(
+    final Widget words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                hasEvent ? '${profile.upcomingEvent}${_when(profile.daysToEvent(DateTime.now()))}' : profile.track.label,
-                style: text.headlineLarge,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(hasEvent ? '${profile.track.label}, $about' : about, style: text.bodySmall),
-            ],
-          ),
+        WholeWords(
+          hasEvent ? '${profile.upcomingEvent}${_when(profile.daysToEvent(DateTime.now()))}' : profile.track.label,
+          style: text.headlineLarge,
         ),
-        Flush.right(
-          child: TextButton(style: AppTheme.accentText(context), onPressed: () => context.push(AppRoutes.coachSetup), child: const Text('Change')),
-        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(hasEvent ? '${profile.track.label}, $about' : about, style: text.bodySmall),
       ],
+    );
+    final Widget change = TextButton(
+      style: AppTheme.accentText(context),
+      onPressed: () => context.push(AppRoutes.coachSetup),
+      child: const Text('Change'),
+    );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints c) => AppLayout.isTight(context, c.maxWidth)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                words,
+                Flush.left(child: change),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(child: words),
+                Flush.right(child: change),
+              ],
+            ),
     );
   }
 }

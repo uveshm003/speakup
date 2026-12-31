@@ -82,22 +82,31 @@ class _RecordingPlayerSheetState extends State<RecordingPlayerSheet> {
     for (final StreamSubscription<void> s in _subscriptions) {
       unawaited(s.cancel());
     }
-    unawaited(_player.dispose());
+    // Closing while it loads can end in an error from the player, with nobody left to tell.
+    unawaited(_player.dispose().then((_) {}, onError: (_) {}));
     super.dispose();
   }
 
-  Future<void> _seek(Duration to) {
+  Future<void> _seek(Duration to) async {
     final int ms = to.inMilliseconds.clamp(0, _total.inMilliseconds);
-    return _player.seek(Duration(milliseconds: ms));
+    try {
+      await _player.seek(Duration(milliseconds: ms));
+    } catch (_) {
+      _fail();
+    }
   }
 
   Future<void> _togglePlay() async {
-    if (_playing) {
-      await _player.pause();
-      return;
+    try {
+      if (_playing) {
+        await _player.pause();
+        return;
+      }
+      if (_player.processingState == ProcessingState.completed || _position >= _total) await _seek(Duration.zero);
+      await _player.play();
+    } catch (_) {
+      _fail();
     }
-    if (_player.processingState == ProcessingState.completed || _position >= _total) await _seek(Duration.zero);
-    await _player.play();
   }
 
   @override

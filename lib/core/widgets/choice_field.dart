@@ -26,7 +26,11 @@ class ChoiceField<T> extends StatelessWidget {
             onPressed: () => onSelected(value),
             child: Semantics(
               selected: value == selected,
-              child: Text(name, style: TextStyle(fontWeight: value == selected ? FontWeight.w800 : FontWeight.w500)),
+              // A menu is as wide as its widest item, so a long one has to be told where the screen ends.
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - AppSpacing.xl * 4),
+                child: Text(name, style: TextStyle(fontWeight: value == selected ? FontWeight.w800 : FontWeight.w500)),
+              ),
             ),
           ),
       ],
@@ -51,9 +55,10 @@ class ChoiceField<T> extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
                   child: Row(
                     children: <Widget>[
-                      Text(label, style: text.bodyMedium),
+                      Flexible(flex: 2, child: Text(label, style: text.bodyMedium)),
                       const SizedBox(width: AppSpacing.lg),
                       Expanded(
+                        flex: 3,
                         child: Text(
                           chosen,
                           textAlign: TextAlign.end,

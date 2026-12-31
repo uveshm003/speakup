@@ -73,6 +73,7 @@ class TakeReportScreen extends StatelessWidget {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext c) => AlertDialog(
+        scrollable: true,
         title: const Text('Delete this take?'),
         content: const Text('Its scores, transcript and any kept recording are removed.'),
         actions: <Widget>[
@@ -110,9 +111,13 @@ class TakeReportScreen extends StatelessWidget {
     final String text = const JsonEncoder.withIndent('  ').convert(json);
     final List<XFile> files = <XFile>[XFile.fromData(utf8.encode(text), mimeType: 'application/json', name: 'real-${take.id}.json')];
     if (take.audioPath != null) files.add(XFile(take.audioPath!, mimeType: 'audio/wav'));
-    await SharePlus.instance.share(
-      ShareParams(files: files, fileNameOverrides: <String>['real-${take.id}.json', if (take.audioPath != null) 'real-${take.id}.wav']),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(files: files, fileNameOverrides: <String>['real-${take.id}.json', if (take.audioPath != null) 'real-${take.id}.wav']),
+      );
+    } catch (e) {
+      debugPrint('Export failed: $e');
+    }
   }
 }
 
