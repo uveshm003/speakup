@@ -4,7 +4,7 @@
 
 ### Speak with confidence. Every day.
 
-A fully offline Flutter app for English communication practice through guided card-draw sessions — built for mobile and desktop from a single codebase.
+An offline Flutter app for practising spoken English. Pick a topic, read a few talking points, and speak against a timer. One codebase for mobile and desktop.
 
 <br/>
 
@@ -42,7 +42,7 @@ A fully offline Flutter app for English communication practice through guided ca
 - [State Management](#-state-management)
 - [Navigation](#-navigation)
 - [Local Storage Strategy](#-local-storage-strategy)
-- [Built-in Card Deck](#-built-in-card-deck)
+- [Built-in Topics](#-built-in-topics)
 - [Contributing](#-contributing)
 - [Roadmap](#-roadmap)
 - [License](#-license)
@@ -51,9 +51,9 @@ A fully offline Flutter app for English communication practice through guided ca
 
 ## 🧠 Overview
 
-**SpeakUp** is a fully offline Flutter application that helps beginners practice spoken English and communication skills through a guided card-draw experience. Unlike generic flashcard or topic-picker tools, SpeakUp equips users with contextual guidance and vocabulary support *before* they speak — reducing intimidation and enabling confident daily practice.
+**SpeakUp** is a fully offline Flutter application that helps beginners practice spoken English and communication skills, one topic at a time. Unlike a plain list of topics, SpeakUp gives talking points and useful words *before* they speak — reducing intimidation and enabling confident daily practice.
 
-> **The core loop:** Pick a category → Draw a card → Read the Mini Guide → Practice with a timer → Build your streak.
+> **The core loop:** Take today's topic or pick another → Read the talking points → Speak against the timer → Build your streak.
 
 ### Who is SpeakUp for?
 
@@ -62,7 +62,7 @@ A fully offline Flutter app for English communication practice through guided ca
 | 🌍 Non-native English speakers | Building conversational fluency |
 | 🎓 Students | Preparing for IELTS, TOEFL, debates, or public speaking |
 | 💼 Working professionals | Improving business communication and presentation skills |
-| 👩‍🏫 Educators | Creating guided speaking exercises using custom topic cards |
+| 👩‍🏫 Educators | Creating guided speaking exercises using their own topics |
 
 ---
 
@@ -72,17 +72,17 @@ A fully offline Flutter app for English communication practice through guided ca
 
 | Feature | Description |
 |---------|-------------|
-| 🃏 **Card Draw System** | Draw random topic cards from 11 built-in categories, or start from the prompt the app picks for the day |
-| 📖 **Mini Guide** | Every card includes 3–5 structured bullet points — context, arguments, and angles to think about before speaking |
-| 📚 **Vocabulary Boost** | 5 topic-relevant, intermediate-to-advanced English words with definitions per card — curated, not generic |
+| 💬 **Topics** | 242 topics in 11 categories. Start from the one the app picks for the day, or get another at random |
+| 📖 **Talking points** | Every topic has 4 short points — context, arguments, and angles to think about before speaking |
+| 📚 **Useful words** | 5 intermediate-to-advanced English words for each topic, with definitions |
 | ⏱ **Practice Timer** | Preset durations (30s, 1m, 2m, 3m, 5m) or custom input. The time left stays large on screen while you speak |
 | 👀 **Split Practice View** | The talking points and useful words stay on screen, above the timer, while you speak |
 | 📅 **Session History** | Every session is kept on the device, drawn as a line as long as the time you spoke |
 | 🔥 **Streak Tracking** | Consecutive daily practice streak with bars for the week and a calendar for each month |
 | 🏆 **Challenges** | Enroll in spaced/repeated learning challenges with pre-assigned daily prompts |
-| 🔖 **Saved cards** | Keep any card and come back to it, or have one picked for you |
-| 🏷 **Difficulty Filtering** | Filter cards by Beginner, Intermediate, or Advanced before drawing |
-| ✏️ **Custom Categories** | Create your own topic decks with custom cards, optional guide bullets, and vocabulary — saved locally |
+| 🔖 **Saved topics** | Keep any topic and come back to it, or have one picked for you |
+| 🏷 **Difficulty Filtering** | Choose Beginner, Intermediate, or Advanced topics |
+| ✏️ **Custom Categories** | Create your own groups of topics, with optional talking points and useful words — saved locally |
 | 🎯 **Onboarding** | Three short steps, shown only on first launch |
 | ⚙️ **Settings** | Default timer, backup and restore, delete all data. Text size and dark mode follow the device |
 
@@ -244,8 +244,8 @@ flutter build linux --release
 | Session End | `/home/session-end` | How long you spoke, your week, and what to do next |
 | Coach | `/coach` | Rehearse a real scenario or a roleplay, with your pace, fillers and pauses measured |
 | Topics | `/library/topics` | Draw from one topic, at the level you choose |
-| Saved | `/library/saved` | The cards you kept |
-| My cards | `/library/my-cards` | Your own cards, in groups you name |
+| Saved | `/library/saved` | The topics you kept |
+| My cards | `/library/my-cards` | Your own topics, in groups you name |
 | Challenges | `/library/challenges` | A prompt a day for 7, 15 or 30 days |
 | Sessions | `/progress/sessions` | Every session by day, with its recording |
 | Calendar | `/progress/calendar` | The days you practised |
@@ -333,13 +333,13 @@ Navigation uses **go_router** with a `StatefulShellRoute` around four tabs: Prac
 |-------|----------|-----|
 | **ObjectBox** | `TopicCard`, `PracticeSession`, `CustomCategory` entities | High-performance reactive queries; indexed on `category` and `completedAt` |
 | **Hive** | `UserSettings`, `ChallengeProgress` | Lightweight key-value store for preferences and tracked progression models |
-| **JSON Asset** | Built-in card deck (`assets/data/cards.json`) | Bundled at build time; seeded into ObjectBox on first launch via a `cardsSeeded` Hive flag |
+| **JSON Asset** | Built-in topics (`assets/data/cards.json`) | Bundled at build time; seeded into ObjectBox on first launch via a `cardsSeeded` Hive flag |
 
 ---
 
-## 🃏 Built-in Card Deck
+## 💬 Built-in Topics
 
-SpeakUp ships with **110+ curated topic cards** across 11 categories. Each card includes a Mini Guide and Vocabulary Boost authored specifically for that topic — not generated at runtime.
+SpeakUp ships with **242 topics**, 22 in each of 11 categories. Each has its own talking points and useful words, written for that topic and not generated at runtime.
 
 | Category | Topics Include |
 |----------|---------------|
@@ -360,14 +360,14 @@ SpeakUp ships with **110+ curated topic cards** across 11 categories. Each card 
 ## 🗺 Roadmap
 
 ### v1.0 — MVP *(Current)*
-- [x] 110+ built-in cards across 11 categories with Mini Guide + Vocabulary
+- [x] 242 built-in topics across 11 categories, with talking points and useful words
 - [x] Random prompts with difficulty filtering, and a new one for each day
 - [x] Guided Challenges Pathways integrated efficiently
 - [x] Practice timer with the talking points on screen
 - [x] Session history, streak tracking, calendar
-- [x] Custom categories and cards locally via ObjectBox
+- [x] Custom categories and topics locally via ObjectBox
 - [x] Voice recording with playback
-- [x] Saved cards, onboarding, light and dark themes that follow the device
+- [x] Saved topics, onboarding, light and dark themes that follow the device
 - [x] Android, iOS, Windows, macOS and Linux supported
 
 ### v1.1 — Post-MVP
