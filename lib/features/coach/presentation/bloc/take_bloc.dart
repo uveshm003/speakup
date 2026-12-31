@@ -57,17 +57,41 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
   String? _path;
   String? _id;
 
-  Future<void> _onStart(TakeStartRequested event, Emitter<TakeState> emit) async {
-    if (state.phase == TakePhase.recording || state.phase == TakePhase.analysing) return;
-    if (!await _recorder.hasPermission()) {
-      emit(state.copyWith(phase: TakePhase.ready, message: 'SpeakUp needs the microphone to record. Allow it in Settings.'));
-      return;
-    }
-    final AiServices ai = await _ai;
-    _id = 'take_${DateTime.now().millisecondsSinceEpoch}';
-    _path = await ai.newTakePath(_id!);
+  /// Set while the microphone is being started or stopped, so a second press in that time does nothing.
+  bool _busy = false;
+
+  /// Set once the page is gone. What was still starting then has to stop by itself.
+  bool _closing = false;
+
+  /// Runs [action] unless another one is still under way.
+  Future<void> _once(Future<void> Function() action) async {
+    if (_busy) return;
+    _busy = true;
     try {
+      await action();
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _onStart(TakeStartRequested event, Emitter<TakeState> emit) => _once(() async {
+    if (state.phase == TakePhase.recording || state.phase == TakePhase.analysing) return;
+    try {
+      if (!await _recorder.hasPermission()) {
+        emit(state.copyWith(phase: TakePhase.ready, message: 'SpeakUp needs the microphone to record. Allow it in Settings.'));
+        return;
+      }
+      final AiServices ai = await _ai;
+      _id = 'take_${DateTime.now().millisecondsSinceEpoch}';
+      _path = await ai.newTakePath(_id!);
+      if (_closing) return;
       await _recorder.startWav(_path!);
+      if (_closing) {
+        await _stopRecorder();
+        await _recorder.dispose();
+        await ai.finishTakeAudio(_path!, _id!, keep: false);
+        return;
+      }
     } catch (_) {
       emit(state.copyWith(phase: TakePhase.ready, message: 'The microphone could not start. Close any app that is using it, then try again.'));
       return;
@@ -76,9 +100,10 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
       ..reset()
       ..start();
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => add(const TakeTicked()));
-    _levels = _recorder.levels().listen((double l) => add(TakeLevelChanged(l)));
+    // Only the picture of the voice depends on the levels, so the take goes on without them.
+    _levels = _recorder.levels().listen((double l) => add(TakeLevelChanged(l)), onError: (_) {});
     emit(const TakeState(phase: TakePhase.recording));
-  }
+  });
 
   void _onTick(TakeTicked event, Emitter<TakeState> emit) {
     if (state.phase != TakePhase.recording) return;
@@ -93,18 +118,22 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
     await _levels?.cancel();
     _levels = null;
     _clock.stop();
-    await _recorder.stop();
+    try {
+      await _recorder.stop();
+    } catch (_) {
+      // Whatever reached the file is still there to analyse, or to throw away.
+    }
   }
 
-  Future<void> _onDiscard(TakeDiscardRequested event, Emitter<TakeState> emit) async {
+  Future<void> _onDiscard(TakeDiscardRequested event, Emitter<TakeState> emit) => _once(() async {
     if (state.phase != TakePhase.recording) return;
     await _stopRecorder();
     final AiServices ai = await _ai;
     if (_path != null) await ai.finishTakeAudio(_path!, _id!, keep: false);
     emit(const TakeState());
-  }
+  });
 
-  Future<void> _onStop(TakeStopRequested event, Emitter<TakeState> emit) async {
+  Future<void> _onStop(TakeStopRequested event, Emitter<TakeState> emit) => _once(() async {
     if (state.phase != TakePhase.recording) return;
     await _stopRecorder();
     final AiServices ai = await _ai;
@@ -115,6 +144,15 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
       return;
     }
     emit(state.copyWith(phase: TakePhase.analysing, seconds: seconds, stage: AnalyseStage.listening));
+    try {
+      await _analyse(ai, seconds, emit);
+    } catch (_) {
+      // Back is blocked while it analyses, so it must never stay there.
+      emit(state.copyWith(phase: TakePhase.failed, message: 'The take could not be analysed. Try recording again.'));
+    }
+  });
+
+  Future<void> _analyse(AiServices ai, double seconds, Emitter<TakeState> emit) async {
     final CoachState coach = _coach();
     final List<AiRoute> routes = AiRouter.feedback(coach.aiContext(online: await ai.isOnline()));
     void logTokens(TokenUsage u) => _usage.logTokens('feedback', u);
@@ -164,6 +202,7 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
 
   @override
   Future<void> close() async {
+    _closing = true;
     if (state.phase == TakePhase.recording) {
       await _stopRecorder();
       final AiServices ai = await _ai;

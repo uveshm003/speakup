@@ -97,7 +97,9 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
     required UsageRepository usage,
     required CoachState Function() coach,
     required void Function() onUsageChanged,
+    Future<void> Function()? coachReady,
   }) : _ai = ai,
+       _coachReady = coachReady,
        _records = records,
        _usage = usage,
        _coach = coach,
@@ -116,13 +118,20 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
   final CoachRecordsRepository _records;
   final UsageRepository _usage;
   final CoachState Function() _coach;
+
+  /// Waits for the coach to know what this phone can do. A roleplay can be the first thing someone opens, from a saved take.
+  final Future<void> Function()? _coachReady;
   final void Function() _onUsageChanged;
   RoleplayPartner? _partner;
   StreamSubscription<RoleplayState>? _sub;
 
+  /// Set once the page is gone, so a partner that was still getting ready does not start talking.
+  bool _closing = false;
+
   Future<void> _onStart(RoleplayStartRequested event, Emitter<RoleplayBlocState> emit) async {
     if (_partner != null) return;
     final AiServices ai = await _ai;
+    await _coachReady?.call();
     final CoachState coach = _coach();
     final RoleplayRoute route = AiRouter.roleplay(coach.aiContext(online: await ai.isOnline()));
     if (route == RoleplayRoute.unavailable) {
@@ -148,6 +157,10 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
     );
     if (partner == null) {
       emit(state.copyWith(route: RoleplayRoute.unavailable, unavailableReason: 'Roleplay could not start. Try again.'));
+      return;
+    }
+    if (_closing) {
+      await partner.end();
       return;
     }
     _partner = partner;
@@ -186,6 +199,7 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
 
   @override
   Future<void> close() async {
+    _closing = true;
     final RoleplayPartner? p = _partner;
     if (p != null && p.state.status != RoleplayStatus.ended) {
       final RoleplayState last = p.state;
