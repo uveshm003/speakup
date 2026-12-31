@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
@@ -9,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:speakup/core/constants/app_constants.dart';
 import 'package:speakup/core/errors/failures.dart';
+import 'package:speakup/core/services/backup_check.dart';
 import 'package:speakup/core/services/recording_service.dart';
 import 'package:speakup/features/card_draw/data/models/topic_card_entity.dart';
 import 'package:speakup/features/practice/data/models/practice_session_entity.dart';
@@ -36,28 +38,31 @@ class DbManagementService {
 
   // ── Export ────────────────────────────────────────────────────────────────
 
-  /// Serializes all data to JSON, writes a file, then triggers the share sheet.
-  Future<Either<Failure, String>> exportAndShare() async {
+  /// Writes everything to a JSON file and opens the share sheet. The answer is whether the file was handed on.
+  ///
+  /// [origin] is where the sheet points on an iPad, which refuses to open one without it.
+  Future<Either<Failure, bool>> exportAndShare({Rect? origin}) async {
     try {
       final Map<String, dynamic> payload = _buildExportPayload();
       final String json = const JsonEncoder.withIndent('  ').convert(payload);
 
-      final Directory dir = await getApplicationDocumentsDirectory();
+      // The copy that counts is the one that is shared, so this one can go when the phone needs the room.
+      final Directory dir = await getTemporaryDirectory();
       final String timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').substring(0, 19);
       final File file = File('${dir.path}/speakup_backup_$timestamp.json');
       await file.writeAsString(json);
 
-      if (!kIsWeb) {
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile(file.path, mimeType: 'application/json')],
-            subject: 'SpeakUp Data Backup',
-          ),
-        );
-      }
-      return Right<Failure, String>(file.path);
+      final ShareResult result = await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/json')],
+          subject: 'SpeakUp Data Backup',
+          sharePositionOrigin: origin,
+        ),
+      );
+      return Right<Failure, bool>(result.status != ShareResultStatus.dismissed);
     } catch (e) {
-      return Left<Failure, String>(CacheFailure('Export failed: $e'));
+      if (kDebugMode) debugPrint('Export failed: $e');
+      return const Left<Failure, bool>(CacheFailure('The backup could not be made. Check that there is free space, then try again.'));
     }
   }
 
@@ -91,51 +96,33 @@ class DbManagementService {
 
   // ── Restore ───────────────────────────────────────────────────────────────
 
-  /// Reads a JSON file at [filePath], validates its schema, then upserts all
+  /// Reads a JSON file at [filePath], checks it with [readBackup], then upserts all
   /// records into the local store without destroying existing built-in cards.
   Future<Either<Failure, void>> restoreFromFile(String filePath) async {
     try {
-      final String raw = await File(filePath).readAsString();
-      final dynamic decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) {
-        return const Left<Failure, void>(CacheFailure('That file is not a SpeakUp backup'));
-      }
-      final Map<String, dynamic> payload = decoded;
-      final int version = (payload['version'] as int?) ?? 0;
-      if (version < 1) {
-        return const Left<Failure, void>(CacheFailure('Unsupported backup version'));
-      }
+      final Map<String, dynamic> payload = readBackup(await File(filePath).readAsString());
+      Iterable<Map<String, dynamic>> records(String key) => ((payload[key] as List<dynamic>?) ?? <dynamic>[]).cast<Map<String, dynamic>>();
 
-      // 1. Restore categories first (cards reference them)
-      final List<dynamic> cats = (payload['categories'] as List<dynamic>?) ?? [];
-      for (final dynamic c in cats) {
-        _upsertCategory(c as Map<String, dynamic>);
-      }
+      // All of it or none of it.
+      store.runInTransaction(TxMode.write, () {
+        // Categories first: cards reference them.
+        records('categories').forEach(_upsertCategory);
+        records('customCards').forEach(_upsertCard);
+        // Favorites among the built-in cards (older backups have none).
+        final Set<dynamic> favorites = <dynamic>{...?(payload['favoriteCardIds'] as List<dynamic>?)};
+        _cardBox.putMany(<TopicCardEntity>[
+          for (final TopicCardEntity c in _cardBox.getAll())
+            if (!c.isFavorite && favorites.contains(c.cardId)) c..isFavorite = true,
+        ]);
+        records('sessions').forEach(_upsertSession);
+      });
 
-      // 2. Restore custom cards
-      final List<dynamic> cards = (payload['customCards'] as List<dynamic>?) ?? [];
-      for (final dynamic c in cards) {
-        _upsertCard(c as Map<String, dynamic>);
-      }
-
-      // 3. Restore favorites among the built-in cards (older backups have none)
-      final Set<dynamic> favorites = <dynamic>{...?(payload['favoriteCardIds'] as List<dynamic>?)};
-      _cardBox.putMany(<TopicCardEntity>[
-        for (final TopicCardEntity c in _cardBox.getAll())
-          if (!c.isFavorite && favorites.contains(c.cardId)) c..isFavorite = true,
-      ]);
-
-      // 4. Restore sessions
-      final List<dynamic> sessions = (payload['sessions'] as List<dynamic>?) ?? [];
-      for (final dynamic s in sessions) {
-        _upsertSession(s as Map<String, dynamic>);
-      }
-
-      // 5. Restore settings (optional — only safe fields)
+      // Settings are optional, and only the safe ones come back.
       final dynamic settingsMap = payload['settings'];
       if (settingsMap is Map<String, dynamic>) {
         final UserSettingsHive existing = _settingsBox.get(AppConstants.hiveUserSettingsKey) ?? UserSettingsHive();
-        existing.defaultTimerSeconds = (settingsMap['defaultTimerSeconds'] as int?) ?? existing.defaultTimerSeconds;
+        final int? seconds = settingsMap['defaultTimerSeconds'] as int?;
+        if (seconds != null && seconds > 0 && seconds <= 3600) existing.defaultTimerSeconds = seconds;
         await _settingsBox.put(AppConstants.hiveUserSettingsKey, existing);
       }
 
@@ -143,7 +130,8 @@ class DbManagementService {
     } on FormatException {
       return const Left<Failure, void>(CacheFailure('That file is not a SpeakUp backup'));
     } catch (e) {
-      return Left<Failure, void>(CacheFailure('Restore failed: $e'));
+      if (kDebugMode) debugPrint('Restore failed: $e');
+      return const Left<Failure, void>(CacheFailure('The backup could not be restored. Nothing was changed.'));
     }
   }
 
@@ -260,7 +248,8 @@ class DbManagementService {
 
       return const Right<Failure, void>(null);
     } catch (e) {
-      return Left<Failure, void>(CacheFailure('Delete failed: $e'));
+      if (kDebugMode) debugPrint('Delete failed: $e');
+      return const Left<Failure, void>(CacheFailure('Not everything could be deleted. Try again.'));
     }
   }
 

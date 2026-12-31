@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import 'package:equatable/equatable.dart';
 
 sealed class SettingsEvent extends Equatable {
@@ -26,7 +28,13 @@ final class SessionHistoryClearRequested extends SettingsEvent {
 
 /// Triggers JSON export + share sheet.
 final class DatabaseExportRequested extends SettingsEvent {
-  const DatabaseExportRequested();
+  const DatabaseExportRequested({this.origin});
+
+  /// Where on the screen it was asked for, for an iPad's share sheet to point at.
+  final Rect? origin;
+
+  @override
+  List<Object?> get props => <Object?>[origin];
 }
 
 /// Triggers restore from a user-picked JSON [filePath].
