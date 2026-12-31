@@ -14,6 +14,7 @@ import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/prompt_text.dart';
 import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/spoken_time.dart';
+import 'package:speakup/core/widgets/whole_words.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/presentation/models/card_detail_route_args.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
@@ -110,7 +111,7 @@ class _DayAndSettings extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Row(
         children: <Widget>[
-          Expanded(child: Text(DateFormat.EEEE().format(DateTime.now()), style: theme.textTheme.titleMedium)),
+          Expanded(child: WholeWords(DateFormat.EEEE().format(DateTime.now()), style: theme.textTheme.titleMedium)),
           Flush.right(
             child: TextButton(
               style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),

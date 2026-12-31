@@ -240,7 +240,7 @@ void inspect(WidgetTester tester, void Function(String fault) report) {
   final screen = Offset.zero & tester.view.physicalSize;
   final insets = tester.view.viewPadding;
   final keyboard = tester.view.viewInsets.bottom > 0;
-  final texts = <(Element, Rect, String)>[];
+  final texts = <(Element, Rect, String Function())>[];
 
   for (final element in find.byType(RichText).evaluate()) {
     final paragraph = element.renderObject;
@@ -248,12 +248,13 @@ void inspect(WidgetTester tester, void Function(String fault) report) {
     final text = paragraph.text.toPlainText();
     // Icons are drawn as text too.
     if (text.trim().isEmpty || _isIcon(paragraph.text)) continue;
-    final name =
+    // Only on a fault: finding where a widget was made is slow.
+    String name() =>
         '"${text.length > 40 ? '${text.substring(0, 40)}…' : text}"'
         ' [${_sourceOf(element)}]';
 
     if (paragraph.textSize.height > paragraph.size.height + 1) {
-      report('Text cut off top or bottom: $name');
+      report('Text cut off top or bottom: ${name()}');
     }
     if (paragraph.didExceedMaxLines &&
         (paragraph.overflow == TextOverflow.clip ||
@@ -261,7 +262,7 @@ void inspect(WidgetTester tester, void Function(String fault) report) {
             // line.
             (paragraph.maxLines == null && !_inside<InputDecorator>(element)) ||
             _inside<ButtonStyleButton>(element))) {
-      report('Label cut short: $name');
+      report('Label cut short: ${name()}');
     }
     final longest = text.split(RegExp(r'\s')).fold<int>(0, (length, word) => math.max(length, word.length));
     if (longest <= 16 &&
@@ -269,7 +270,7 @@ void inspect(WidgetTester tester, void Function(String fault) report) {
         paragraph.maxLines == null &&
         paragraph.softWrap &&
         paragraph.getMinIntrinsicWidth(double.infinity) > paragraph.size.width + 1) {
-      report('Word broken across lines: $name');
+      report('Word broken across lines: ${name()}');
     }
     final rect = _globalRect(paragraph);
     final visible = _clipped(element, rect).intersect(screen);
@@ -278,13 +279,13 @@ void inspect(WidgetTester tester, void Function(String fault) report) {
     }
     final row = _sidewaysRow(element);
     if (row != null && (rect.top < row.top - 1 || rect.bottom > row.bottom + 1)) {
-      report('Text cut off by its row: $name');
+      report('Text cut off by its row: ${name()}');
     }
     if (!_scrollsSideways(element)) {
       if (rect.left < screen.left - 1 || rect.right > screen.right + 1) {
-        report('Text runs off the side of the screen: $name');
+        report('Text runs off the side of the screen: ${name()}');
       } else if (rect.left < insets.left - 1 || rect.right > screen.right - insets.right + 1) {
-        report('Text under the camera cutout: $name');
+        report('Text under the camera cutout: ${name()}');
       }
     }
   }
@@ -298,7 +299,7 @@ void inspect(WidgetTester tester, void Function(String fault) report) {
       if (shared.width <= 2 || shared.height <= 2) continue;
       if (_floats(first) || _floats(second)) continue;
       if (ModalRoute.of(first) != ModalRoute.of(second)) continue;
-      report('Text on top of text: $firstName and $secondName');
+      report('Text on top of text: ${firstName()} and ${secondName()}');
     }
   }
 
