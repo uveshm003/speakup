@@ -47,7 +47,9 @@ class LivePartner implements RoleplayPartner {
   RoleplayState get state => _state;
 
   void _emit(RoleplayState s) {
-    _state = s.copyWith(seconds: _clock.elapsedMilliseconds / 1000);
+    // Something still under way when the call ended must not bring it back.
+    if (_state.status == RoleplayStatus.ended) return;
+    _state = s.copyWith(seconds: _clock.elapsedMilliseconds / 1000, notice: s.notice);
     if (!_states.isClosed) _states.add(_state);
   }
 
@@ -67,6 +69,10 @@ class LivePartner implements RoleplayPartner {
   Future<void> start() async {
     _emit(_state.copyWith(status: RoleplayStatus.connecting));
     try {
+      if (!await _recorder.hasPermission()) {
+        await _fail('SpeakUp needs the microphone for a call. Allow it in Settings.');
+        return;
+      }
       _session = await _model.connect();
       await FlutterPcmSound.setup(sampleRate: _outputRate, channelCount: 1, iosAudioCategory: IosAudioCategory.playAndRecord);
       await FlutterPcmSound.setFeedThreshold(_outputRate ~/ 10);
@@ -75,6 +81,8 @@ class LivePartner implements RoleplayPartner {
       unawaited(_listen());
       await _session!.sendTextRealtime('Begin the conversation now by saying: "$_openingLine"');
       final Stream<Uint8List> mic = await _recorder.startPcmStream();
+      // Hung up while it was connecting: what has started since then has to stop.
+      if (_state.status == RoleplayStatus.ended) return _shutDown();
       _mic = mic.listen((Uint8List chunk) {
         _session?.sendAudioRealtime(InlineDataPart('audio/pcm;rate=${CoachRecorder.sampleRate}', chunk));
       });
@@ -87,10 +95,14 @@ class LivePartner implements RoleplayPartner {
       });
       _emit(_state.copyWith(status: RoleplayStatus.ready));
     } catch (e) {
-      await _shutDown();
-      _emit(_state.copyWith(status: RoleplayStatus.ended, error: 'The call could not connect. Try again, or use push-to-talk.'));
-      await _states.close();
+      await _fail('The call could not connect. Try again, or use push-to-talk.');
     }
+  }
+
+  Future<void> _fail(String why) async {
+    await _shutDown();
+    _emit(_state.copyWith(status: RoleplayStatus.ended, error: why));
+    await _states.close();
   }
 
   Future<void> _listen() async {
@@ -130,9 +142,7 @@ class LivePartner implements RoleplayPartner {
       }
     } catch (_) {
       if (_state.status != RoleplayStatus.ended) {
-        await _shutDown();
-        _emit(_state.copyWith(status: RoleplayStatus.ended, error: 'The call dropped.'));
-        await _states.close();
+        await _fail('The call dropped.');
       }
     }
   }

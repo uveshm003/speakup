@@ -13,6 +13,7 @@ import '../domain/repositories/take_repository.dart';
 import '../domain/repositories/usage_repository.dart';
 import 'bloc/coach_bloc.dart';
 import 'bloc/coach_event.dart';
+import 'bloc/coach_state.dart';
 import 'bloc/paywall_bloc.dart';
 import 'bloc/roleplay_bloc.dart';
 import 'bloc/scenario_library_bloc.dart';
@@ -112,6 +113,9 @@ abstract final class CoachRoutes {
               records: c.read<CoachRecordsRepository>(),
               usage: c.read<UsageRepository>(),
               coach: () => coach.state,
+              coachReady: () async {
+                if (coach.state.status == CoachStatus.loading) await coach.stream.firstWhere((CoachState s) => s.status != CoachStatus.loading);
+              },
               onUsageChanged: () => coach.add(const CoachUsageRefreshRequested()),
             )..add(const RoleplayStartRequested()),
             child: const RoleplayScreen(),

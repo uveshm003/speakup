@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'ai_router.dart';
 import 'device_ai_support.dart';
 import 'models/model_manager.dart';
@@ -17,6 +19,9 @@ abstract class AiServices {
   /// The app's one instance, started in `main`.
   static Future<AiServices> get shared => _shared ??= create();
   static Future<AiServices>? _shared;
+
+  @visibleForTesting
+  static set shared(Future<AiServices> services) => _shared = services;
 
   DeviceAiSupport get support;
 
