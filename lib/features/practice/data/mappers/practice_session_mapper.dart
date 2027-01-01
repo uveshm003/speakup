@@ -9,7 +9,8 @@ PracticeSession practiceSessionFromEntity(PracticeSessionEntity e) {
     category: e.category,
     durationSeconds: e.durationSeconds,
     wasCompleted: e.wasCompleted,
-    completedAt: e.completedAt,
+    // Kept in UTC, but the calendar and the streak go by the day it was on the phone.
+    completedAt: e.completedAt.toLocal(),
     recordingPath: e.recordingPath,
   );
 }

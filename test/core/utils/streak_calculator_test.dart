@@ -14,20 +14,12 @@ void main() {
     });
 
     test('collapses multiple sessions on the same day into one', () {
-      final List<DateTime> times = <DateTime>[
-        DateTime(2026, 6, 20, 8),
-        DateTime(2026, 6, 20, 14),
-        DateTime(2026, 6, 20, 21),
-      ];
+      final List<DateTime> times = <DateTime>[DateTime(2026, 6, 20, 8), DateTime(2026, 6, 20, 14), DateTime(2026, 6, 20, 21)];
       expect(StreakCalculator.fromSessionTimes(times, now: now), 1);
     });
 
     test('counts consecutive calendar days ending today', () {
-      final List<DateTime> times = <DateTime>[
-        DateTime(2026, 6, 18, 10),
-        DateTime(2026, 6, 19, 10),
-        DateTime(2026, 6, 20, 10),
-      ];
+      final List<DateTime> times = <DateTime>[DateTime(2026, 6, 18, 10), DateTime(2026, 6, 19, 10), DateTime(2026, 6, 20, 10)];
       expect(StreakCalculator.fromSessionTimes(times, now: now), 3);
     });
 
@@ -43,11 +35,7 @@ void main() {
     });
 
     test('ignores time-of-day and ordering of input', () {
-      final List<DateTime> times = <DateTime>[
-        DateTime(2026, 6, 20, 23, 59),
-        DateTime(2026, 6, 18, 0, 1),
-        DateTime(2026, 6, 19, 12),
-      ];
+      final List<DateTime> times = <DateTime>[DateTime(2026, 6, 20, 23, 59), DateTime(2026, 6, 18, 0, 1), DateTime(2026, 6, 19, 12)];
       expect(StreakCalculator.fromSessionTimes(times, now: now), 3);
     });
 
@@ -75,11 +63,7 @@ void main() {
     });
 
     test('returns the latest timestamp', () {
-      final List<DateTime> times = <DateTime>[
-        DateTime(2026, 6, 18, 10),
-        DateTime(2026, 6, 20, 8),
-        DateTime(2026, 6, 19, 23),
-      ];
+      final List<DateTime> times = <DateTime>[DateTime(2026, 6, 18, 10), DateTime(2026, 6, 20, 8), DateTime(2026, 6, 19, 23)];
       expect(StreakCalculator.mostRecentSessionTime(times), DateTime(2026, 6, 20, 8));
     });
   });

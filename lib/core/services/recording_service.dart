@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import 'package:speakup/core/utils/stored_file.dart';
 
 /// Thin wrapper around the `record` package.
 ///
@@ -97,14 +98,10 @@ class RecordingService {
     } catch (_) {}
   }
 
-  /// Finds a saved recording. The app's folder moves when iOS updates the app, so a path stored
-  /// earlier may be out of date while the file itself is still in the recordings folder.
+  /// Finds a saved recording, or null when it is gone.
   static Future<String?> resolve(String storedPath) async {
     try {
-      if (await File(storedPath).exists()) return storedPath;
-      final String name = storedPath.split(RegExp(r'[/\\]')).last;
-      final String moved = '${(await getApplicationDocumentsDirectory()).path}/$_folder/$name';
-      return await File(moved).exists() ? moved : null;
+      return (await storedFile(_folder, storedPath))?.path;
     } catch (_) {
       return null;
     }

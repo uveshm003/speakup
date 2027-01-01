@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:speakup/core/ai/speech_types.dart';
 import 'package:speakup/core/errors/failures.dart';
+import 'package:speakup/core/utils/stored_file.dart';
 import 'package:speakup/objectbox.g.dart';
 
 import '../../domain/entities/coach_track.dart';
@@ -83,8 +83,7 @@ class TakeRepositoryImpl implements TakeRepository {
 
   static Future<void> _deleteFile(String? path) async {
     if (path == null) return;
-    final File f = File(path);
-    if (await f.exists()) await f.delete();
+    await (await storedFile('coach_recordings', path))?.delete();
   }
 
   static CoachTakeEntity toEntity(Take t) => CoachTakeEntity(

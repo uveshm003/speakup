@@ -36,6 +36,12 @@ jobs:
       # Infos are the material.dart -> material_ui deprecations, not migrated yet.
       - run: flutter analyze --no-fatal-infos
 
+      # Lets the database tests run on the real database.
+      - run: ./tool/get_objectbox.sh
+
+      # Ahead of UTC, where a date kept in UTC is most often a day out.
       - run: flutter test
+        env:
+          TZ: Asia/Kolkata
 
       - run: flutter build apk --debug

@@ -16,6 +16,13 @@ Map<String, dynamic> readBackup(String raw) {
   for (final Map<String, dynamic> card in _records(decoded, 'customCards')) {
     _expect<String>(card, const <String>['cardId', 'title', 'category', 'difficultyRaw', 'guideJson', 'vocabJson', 'createdAt', 'customCategoryId']);
     _expect<bool>(card, const <String>['isFavorite']);
+  }
+  // Notes changed on the cards that come with the app. Older backups have none.
+  final List<Map<String, dynamic>> edited = _records(decoded, 'editedCards');
+  for (final Map<String, dynamic> card in edited) {
+    _expect<String>(card, const <String>['cardId', 'guideJson', 'vocabJson']);
+  }
+  for (final Map<String, dynamic> card in <Map<String, dynamic>>[..._records(decoded, 'customCards'), ...edited]) {
     final Object? guide = jsonDecode(card['guideJson'] as String? ?? '[]');
     if (guide is! List || guide.any((Object? point) => point is! String)) throw const FormatException('Unreadable talking points');
     final Object? words = jsonDecode(card['vocabJson'] as String? ?? '[]');
