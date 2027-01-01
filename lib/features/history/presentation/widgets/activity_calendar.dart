@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/config/theme/app_text_styles.dart';
 import 'package:speakup/config/theme/speakup_theme_extension.dart';
+import 'package:speakup/core/widgets/today.dart';
 
 /// A month of days. A day with practice in it has a claret line under it, longer for more sessions.
 class ActivityCalendar extends StatefulWidget {
@@ -28,7 +29,7 @@ class _ActivityCalendarState extends State<ActivityCalendar> {
 
   @override
   Widget build(BuildContext context) {
-    final DateTime now = widget.now ?? DateTime.now();
+    final DateTime now = widget.now ?? Today.of(context);
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime month = DateTime(today.year, today.month - _monthsBack);
 

@@ -14,6 +14,7 @@ import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/prompt_text.dart';
 import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/spoken_time.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/core/widgets/whole_words.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/presentation/models/card_detail_route_args.dart';
@@ -111,7 +112,7 @@ class _DayAndSettings extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Row(
         children: <Widget>[
-          Expanded(child: WholeWords(DateFormat.EEEE().format(DateTime.now()), style: theme.textTheme.titleMedium)),
+          Expanded(child: WholeWords(DateFormat.EEEE().format(Today.of(context)), style: theme.textTheme.titleMedium)),
           Flush.right(
             child: TextButton(
               style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
@@ -155,6 +156,7 @@ class _Today extends StatefulWidget {
 class _TodayState extends State<_Today> {
   int? _seconds;
   bool _lengthIsUsable = true;
+  int? _usual;
 
   void _speak(int seconds) {
     if (AppLayout.isWide(context)) {
@@ -173,6 +175,12 @@ class _TodayState extends State<_Today> {
     final TopicCard card = widget.card;
     final bool wide = AppLayout.isWide(context);
     final int usual = context.select((SettingsBloc b) => b.state.settings.defaultTimerSeconds);
+    if (usual != _usual) {
+      // A new usual length in the settings starts the choice over, with whatever was typed before.
+      _usual = usual;
+      _seconds = null;
+      _lengthIsUsable = true;
+    }
     final int seconds = _seconds ?? usual;
     final Widget meta = Text(cardMeta(card), style: text.bodySmall);
 
@@ -267,7 +275,7 @@ class _Week extends StatelessWidget {
         ),
       ],
     );
-    final Widget bars = WeekBars(seconds: state.weekSeconds, today: DateTime.now().weekday - 1);
+    final Widget bars = WeekBars(seconds: state.weekSeconds, today: Today.of(context).weekday - 1);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
       child: MediaQuery.textScalerOf(context).scale(1) > 1.3
@@ -299,6 +307,8 @@ class _CurrentChallenge extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ChallengesBloc, ChallengesState>(
       builder: (BuildContext context, ChallengesState state) {
+        // The day of the challenge moves on by itself overnight.
+        Today.of(context);
         for (final ChallengeDef def in kBuiltInChallenges) {
           final ChallengeProgress? p = state.progress[def.id];
           if (p == null || p.isCompleted || p.hasEnded(def.durationDays)) continue;

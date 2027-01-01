@@ -5,6 +5,7 @@ import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
 import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/features/challenges/domain/entities/challenge_def.dart';
 import 'package:speakup/features/challenges/domain/entities/challenge_progress.dart';
 import 'package:speakup/features/challenges/presentation/bloc/challenges_bloc.dart';
@@ -30,8 +31,14 @@ class ChallengeDetailScreen extends StatelessWidget {
     final ChallengeDef def = args.def;
     final TextTheme text = Theme.of(context).textTheme;
 
-    return BlocBuilder<ChallengesBloc, ChallengesState>(
+    return BlocConsumer<ChallengesBloc, ChallengesState>(
+      listenWhen: (ChallengesState p, ChallengesState c) => c.errorMessage != null && c.errorMessage != p.errorMessage,
+      listener: (BuildContext context, ChallengesState state) => ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(state.errorMessage!))),
       builder: (BuildContext context, ChallengesState state) {
+        // The next prompt opens at midnight, also on a page left open.
+        Today.of(context);
         final ChallengeProgress? progress = state.progress[def.id];
         final bool underWay = progress != null && !progress.isCompleted && !progress.hasEnded(def.durationDays);
 

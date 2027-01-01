@@ -13,6 +13,7 @@ import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/recording_player_sheet.dart';
 import 'package:speakup/core/widgets/spoken_time.dart';
 import 'package:speakup/core/widgets/swipe_to_delete.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/core/widgets/undo_snack_bar.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
@@ -116,7 +117,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 else if (sessions.isEmpty)
                   EmptyStateWidget(fill: false, title: 'No session matches “${_search.text.trim()}”.', subtitle: 'Try part of a prompt or a topic.'),
                 for (final (DateTime day, List<PracticeSession> list) in _byDay(sessions)) ...<Widget>[
-                  Semantics(header: true, child: Text(_dayLabel(day), style: Theme.of(context).textTheme.labelSmall)),
+                  Semantics(header: true, child: Text(_dayLabel(day, Today.of(context)), style: Theme.of(context).textTheme.labelSmall)),
                   for (final PracticeSession s in list) _SessionRow(key: ValueKey<String>(s.sessionId), session: s),
                   const SizedBox(height: AppSpacing.md),
                 ],
@@ -139,8 +140,7 @@ List<(DateTime, List<PracticeSession>)> _byDay(List<PracticeSession> sessions) {
   return <(DateTime, List<PracticeSession>)>[for (final MapEntry<DateTime, List<PracticeSession>> e in days.entries) (e.key, e.value)];
 }
 
-String _dayLabel(DateTime day) {
-  final DateTime now = DateTime.now();
+String _dayLabel(DateTime day, DateTime now) {
   if (day == DateTime(now.year, now.month, now.day)) return 'Today';
   if (day == DateTime(now.year, now.month, now.day - 1)) return 'Yesterday';
   return day.year == now.year ? DateFormat('EEEE d MMMM').format(day) : DateFormat('EEEE d MMMM y').format(day);

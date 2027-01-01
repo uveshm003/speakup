@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:bloc/bloc.dart';
 
+import 'package:clock/clock.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
 import 'package:speakup/features/practice/domain/entities/practice_session.dart';
@@ -50,7 +51,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final List<TopicCard> cards = cardsEither.fold((l) => throw StateError(''), (r) => r);
     final settings = settingsEither.fold((l) => throw StateError(''), (r) => r);
 
-    final DateTime now = DateTime.now();
+    final DateTime now = clock.now();
     final List<int> week = List<int>.filled(7, 0);
     for (final PracticeSession s in sessions) {
       final DateTime t = s.completedAt.toLocal();
