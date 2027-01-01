@@ -32,7 +32,8 @@ class ScenarioLibraryScreen extends StatelessWidget {
       listener: (BuildContext context, ScenarioLibraryState state) {
         if (state.message.isNotEmpty) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.message)));
         final String? id = state.newScenarioId;
-        if (id != null) {
+        // Writing one takes a while. Whoever has gone on to record meanwhile finds it in the list later.
+        if (id != null && stillOpen(context)) {
           final Scenario s = state.generated.firstWhere((Scenario g) => g.id == id);
           showScenarioSheet(context, s, roleplay: roleplay);
         }

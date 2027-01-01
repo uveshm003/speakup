@@ -23,7 +23,6 @@ import 'package:speakup/features/coach/domain/entities/roleplay_session.dart';
 import 'package:speakup/features/coach/domain/entities/scenario.dart';
 import 'package:speakup/features/coach/domain/entities/take.dart';
 import 'package:speakup/features/coach/domain/services/feedback_parser.dart';
-import 'package:speakup/features/coach/domain/entities/speech_metrics.dart';
 import 'package:speakup/features/coach/domain/services/speech_metrics_calculator.dart';
 import 'package:speakup/features/coach/presentation/bloc/coach_bloc.dart';
 import 'package:speakup/features/coach/presentation/bloc/coach_event.dart';
@@ -187,43 +186,55 @@ void main() {
     await tester.runAsync(bloc.close);
   });
 
-  testWidgets('report: a take with no audio says the microphone picked up nothing', (WidgetTester tester) async {
-    ai.models.set(ModelCatalog.whisperTiny.id, const ModelState(ModelPhase.installed));
-    await ready(tester, profile: const CoachProfile(track: CoachTrack.student));
-    final SpeechMetrics silent = SpeechMetricsCalculator.compute(
-      const SpeechMetricsInput(words: <TranscriptWord>[], speech: <SpeechSpan>[], totalSeconds: 0, targetSeconds: 90, minWpm: 120, maxWpm: 160),
-    );
-    await tester.runAsync(
-      () => takes.save(
-        Take(
-          id: 't2',
-          scenarioId: 'sp_tell_me_about_yourself',
-          scenarioTitle: 'Tell me about yourself',
-          track: CoachTrack.student,
-          frame: StructureFrame.pastPresentFuture,
-          createdAt: DateTime(2026, 12, 18),
-          durationSeconds: 0,
-          status: TakeStatus.analysed,
-          transcript: const Transcript(words: <TranscriptWord>[], engine: 'whisper-tiny.en'),
-          metrics: silent,
-          report: FeedbackReport.metricsOnly(DateTime(2026, 12, 18)),
+  /// Why a take got no feedback, as its report says.
+  for (final (String name, String said, String why) in <(String, String, String)>[
+    ('no audio', '', 'picked up no sound'),
+    ('only a few words', 'I am a student from Pune', 'needs at least'),
+    (
+      'words but no coach to read them',
+      'I am a final year student from Pune and I built a dashboard that my whole college uses',
+      'Download the coach model',
+    ),
+  ]) {
+    testWidgets('report: a take with $name says why there is no feedback', (WidgetTester tester) async {
+      ai.models.set(ModelCatalog.whisperTiny.id, const ModelState(ModelPhase.installed));
+      await ready(tester, profile: const CoachProfile(track: CoachTrack.student));
+      final List<TranscriptWord> words = said.isEmpty ? const <TranscriptWord>[] : timed(said);
+      final double total = words.isEmpty ? 0 : words.last.end + 1;
+      await tester.runAsync(
+        () => takes.save(
+          Take(
+            id: 't2',
+            scenarioId: 'sp_tell_me_about_yourself',
+            scenarioTitle: 'Tell me about yourself',
+            track: CoachTrack.student,
+            frame: StructureFrame.pastPresentFuture,
+            createdAt: DateTime(2026, 12, 18),
+            durationSeconds: total,
+            status: TakeStatus.analysed,
+            transcript: Transcript(words: words, engine: 'whisper-tiny.en'),
+            metrics: SpeechMetricsCalculator.compute(
+              SpeechMetricsInput(words: words, speech: const <SpeechSpan>[], totalSeconds: total, targetSeconds: 90, minWpm: 120, maxWpm: 160),
+            ),
+            report: FeedbackReport.metricsOnly(DateTime(2026, 12, 18)),
+          ),
         ),
-      ),
-    );
-    final TakeReportBloc bloc = TakeReportBloc(
-      takes: takes,
-      scenarios: ScenarioRepositoryImpl(ScenarioAssetSource(PlatformAssetBundle()), box),
-      records: CoachRecordsRepositoryImpl(box),
-    );
-    await tester.runAsync(() async {
-      bloc.add(const TakeReportLoadRequested('t2'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      );
+      final TakeReportBloc bloc = TakeReportBloc(
+        takes: takes,
+        scenarios: ScenarioRepositoryImpl(ScenarioAssetSource(PlatformAssetBundle()), box),
+        records: CoachRecordsRepositoryImpl(box),
+      );
+      await tester.runAsync(() async {
+        bloc.add(const TakeReportLoadRequested('t2'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await pump(tester, BlocProvider<TakeReportBloc>.value(value: bloc, child: const TakeReportScreen()));
+      await tester.scrollUntilVisible(find.textContaining(why), 300);
+      expect(find.textContaining(why), findsOneWidget);
+      await tester.runAsync(bloc.close);
     });
-    await pump(tester, BlocProvider<TakeReportBloc>.value(value: bloc, child: const TakeReportScreen()));
-    await tester.scrollUntilVisible(find.textContaining('picked up no sound'), 300);
-    expect(find.textContaining('picked up no sound'), findsOneWidget);
-    await tester.runAsync(bloc.close);
-  });
+  }
 
   testWidgets('record: talking points and the start button', (WidgetTester tester) async {
     ai.models.set(ModelCatalog.whisperTiny.id, const ModelState(ModelPhase.installed));

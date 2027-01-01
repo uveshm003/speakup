@@ -9,12 +9,14 @@ import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/config/theme/speakup_theme_extension.dart';
 import 'package:speakup/core/constants/app_strings.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/core/widgets/word_tabs.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/category_bloc.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/category_event.dart';
 import 'package:speakup/features/challenges/presentation/bloc/challenges_bloc.dart';
 import 'package:speakup/features/challenges/presentation/bloc/challenges_event.dart';
 import 'package:speakup/features/coach/presentation/bloc/progress_bloc.dart';
+import 'package:speakup/features/coach/presentation/widgets/model_tile.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_bloc.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_event.dart';
 import 'package:speakup/features/favorites/presentation/bloc/favorites_bloc.dart';
@@ -42,6 +44,7 @@ class _AppShellState extends State<AppShell> {
   late final AppLifecycleListener _lifecycle;
   GoRouterDelegate? _router;
   String? _location;
+  DateTime? _day;
 
   @override
   void initState() {
@@ -53,6 +56,9 @@ class _AppShellState extends State<AppShell> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final DateTime day = Today.of(context);
+    if (_day != null && day != _day) WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(_location));
+    _day = day;
     final GoRouterDelegate router = GoRouter.of(context).routerDelegate;
     if (identical(router, _router)) return;
     _router?.removeListener(_onRouteChanged);
@@ -118,29 +124,31 @@ class _AppShellState extends State<AppShell> {
       }
     });
 
-    return PopScope(
-      // Back on another tab goes to Practice before it leaves the app.
-      canPop: shellIndex == 0,
-      onPopInvokedWithResult: (bool didPop, _) {
-        if (!didPop) _onTabSelected(0);
-      },
-      child: AppLayout.isWide(context)
-          ? Scaffold(
-              body: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _SideList(selected: shellIndex, onSelected: _onTabSelected),
-                  // The list has already stepped clear of a cutout on its side.
-                  Expanded(
-                    child: MediaQuery.removePadding(context: context, removeLeft: true, child: widget.navigationShell),
-                  ),
-                ],
+    return CoachPromptListener(
+      child: PopScope(
+        // Back on another tab goes to Practice before it leaves the app.
+        canPop: shellIndex == 0,
+        onPopInvokedWithResult: (bool didPop, _) {
+          if (!didPop) _onTabSelected(0);
+        },
+        child: AppLayout.isWide(context)
+            ? Scaffold(
+                body: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _SideList(selected: shellIndex, onSelected: _onTabSelected),
+                    // The list has already stepped clear of a cutout on its side.
+                    Expanded(
+                      child: MediaQuery.removePadding(context: context, removeLeft: true, child: widget.navigationShell),
+                    ),
+                  ],
+                ),
+              )
+            : Scaffold(
+                body: widget.navigationShell,
+                bottomNavigationBar: _BottomList(selected: shellIndex, onSelected: _onTabSelected),
               ),
-            )
-          : Scaffold(
-              body: widget.navigationShell,
-              bottomNavigationBar: _BottomList(selected: shellIndex, onSelected: _onTabSelected),
-            ),
+      ),
     );
   }
 }

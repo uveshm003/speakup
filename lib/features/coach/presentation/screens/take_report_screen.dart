@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:speakup/core/widgets/confirm_delete.dart';
 import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/router/app_routes.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
-import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/ai/speech_types.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
@@ -18,6 +18,7 @@ import 'package:speakup/core/widgets/section_title.dart';
 import 'package:speakup/core/widgets/spoken_time.dart';
 import 'package:speakup/features/card_draw/domain/entities/vocab_word.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/card_notes.dart';
+import 'package:speakup/features/coach/domain/usecases/generate_feedback.dart';
 
 import '../../domain/entities/ai_output_report.dart';
 import '../../domain/entities/feedback_report.dart';
@@ -70,19 +71,7 @@ class TakeReportScreen extends StatelessWidget {
 
   Future<void> _delete(BuildContext context) async {
     final TakeReportBloc bloc = context.read<TakeReportBloc>();
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext c) => AlertDialog(
-        scrollable: true,
-        title: const Text('Delete this take?'),
-        content: const Text('Its scores, transcript and any kept recording are removed.'),
-        actions: <Widget>[
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
-          FilledButton(style: AppTheme.destructiveButton(c), onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok ?? false) bloc.add(const TakeReportDeleteRequested());
+    if (await confirmDeleteTake(context)) bloc.add(const TakeReportDeleteRequested());
   }
 
   /// Debug builds: shares the take in the hand-scored test set format (docs/handscored-test-set.md), with the hand counts
@@ -203,7 +192,14 @@ class _Report extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.xxl),
-        if (judged) _Judged(report: r, take: take) else _NoJudgement(hasWords: hasWords, noAudio: take.durationSeconds < _noAudioSeconds),
+        if (judged)
+          _Judged(report: r, take: take)
+        else
+          _NoJudgement(
+            hasWords: hasWords,
+            tooShort: (take.transcript?.words.length ?? 0) < GenerateFeedback.minWords,
+            noAudio: take.durationSeconds < _noAudioSeconds,
+          ),
         if (hasWords) ...<Widget>[
           const SizedBox(height: AppSpacing.xxl),
           const SectionTitle(title: 'What you said'),
@@ -338,24 +334,29 @@ class _Judged extends StatelessWidget {
 const double _noAudioSeconds = 0.5;
 
 class _NoJudgement extends StatelessWidget {
-  const _NoJudgement({required this.hasWords, this.noAudio = false});
+  const _NoJudgement({required this.hasWords, this.tooShort = false, this.noAudio = false});
 
   final bool hasWords;
+  final bool tooShort;
   final bool noAudio;
 
   @override
   Widget build(BuildContext context) {
     final CoachState coach = context.watch<CoachBloc>().state;
+    // Cloud feedback also has to be turned on.
+    final bool hasCoach = coach.hasCoachModel || (coach.cloudConfigured && coach.preferences.hasCloudConsent);
     final String why = noAudio
         ? 'The microphone picked up no sound. Check that no other app is using it, then try again.'
         : !hasWords
         ? (coach.hasSpeechModel
               ? 'The take was too quiet or too short to transcribe.'
               : 'Download the speech model to get a transcript and feedback.')
-        : coach.hasCoachModel || coach.cloudConfigured
+        : tooShort
+        ? 'The coach needs at least ${GenerateFeedback.minWords} words to go on. Say a little more next time.'
+        : hasCoach
         ? 'The coach could not write it. Your measured results are above.'
         : 'Download the coach model in Coach settings for feedback on clarity, structure, vocabulary and impact.';
-    final bool canDownload = !noAudio && (hasWords ? !coach.hasCoachModel && !coach.cloudConfigured : !coach.hasSpeechModel);
+    final bool canDownload = !noAudio && (hasWords ? !tooShort && !hasCoach : !coach.hasSpeechModel);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[

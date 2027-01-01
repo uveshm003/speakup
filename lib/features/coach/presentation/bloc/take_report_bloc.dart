@@ -94,12 +94,16 @@ class TakeReportBloc extends Bloc<TakeReportEvent, TakeReportState> {
   Future<void> _onDelete(TakeReportDeleteRequested event, Emitter<TakeReportState> emit) async {
     final Take? take = state.take;
     if (take == null) return;
-    await _takes.delete(take.id);
-    emit(state.copyWith(status: TakeReportStatus.deleted));
+    // So that the same problem is said again on a second try.
+    emit(state.copyWith());
+    (await _takes.delete(take.id)).fold(
+      (_) => emit(state.copyWith(message: 'The take could not be deleted. Try again.')),
+      (_) => emit(state.copyWith(status: TakeReportStatus.deleted)),
+    );
   }
 
   Future<void> _onReported(TakeReportAiOutputReported event, Emitter<TakeReportState> emit) async {
-    await _records.saveReport(event.report);
-    emit(state.copyWith(message: 'Thanks. The report is saved on your phone.'));
+    final bool saved = (await _records.saveReport(event.report)).isRight();
+    emit(state.copyWith(message: saved ? 'Thanks. The report is saved on your phone.' : 'The report could not be saved. Try again.'));
   }
 }
