@@ -85,7 +85,7 @@ class DbManagementService {
     final UserSettingsHive? settings = _settingsBox.get(AppConstants.hiveUserSettingsKey);
 
     return <String, dynamic>{
-      'version': 1,
+      'version': backupVersion,
       'exportedAt': DateTime.now().toIso8601String(),
       'customCards': customCards.map(_cardToMap).toList(),
       // The cards that come with the app are put back from its own files, so only notes someone changed are kept.
@@ -153,6 +153,8 @@ class DbManagementService {
       }
 
       return const Right<Failure, void>(null);
+    } on NewerBackup {
+      return const Left<Failure, void>(CacheFailure('That backup is from a newer SpeakUp. Update the app, then restore it.'));
     } on FormatException {
       return const Left<Failure, void>(CacheFailure('That file is not a SpeakUp backup'));
     } catch (e) {

@@ -63,6 +63,10 @@ class _CategoryEditorState extends State<_CategoryEditor> {
   late final TextEditingController _name = TextEditingController(text: widget.editing?.name);
   late String _emoji = widget.editing?.iconEmoji ?? kCategoryPresetEmojis.first;
   bool _saving = false;
+  bool _failed = false;
+
+  /// The change the page was at when saving began: the next one is this group.
+  int _before = 0;
 
   @override
   void dispose() {
@@ -79,7 +83,11 @@ class _CategoryEditorState extends State<_CategoryEditor> {
 
   void _save() {
     if (_saving || !_form.currentState!.validate()) return;
-    setState(() => _saving = true);
+    _before = context.read<CustomCategoryBloc>().state.opSeq;
+    setState(() {
+      _saving = true;
+      _failed = false;
+    });
     final String name = _name.text.trim();
     final CustomCategory? editing = widget.editing;
     context.read<CustomCategoryBloc>().add(
@@ -97,10 +105,13 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       listenWhen: (CustomCategoryState p, CustomCategoryState c) => c.opSeq != p.opSeq || c.errorMessage != p.errorMessage,
       listener: (BuildContext context, CustomCategoryState state) {
         if (!_saving || !stillOpen(context)) return;
-        if (state.errorMessage == null) {
+        if (state.opSeq != _before) {
           Navigator.of(context).pop();
-        } else {
-          setState(() => _saving = false);
+        } else if (state.errorMessage != null) {
+          setState(() {
+            _saving = false;
+            _failed = true;
+          });
         }
       },
       builder: (BuildContext context, CustomCategoryState state) => Form(
@@ -144,7 +155,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
-            if (state.errorMessage != null)
+            if (_failed && state.errorMessage != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: Text(state.errorMessage!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),

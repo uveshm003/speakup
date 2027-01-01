@@ -59,8 +59,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         allowedExtensions: <String>['json'],
         dialogTitle: 'Choose a SpeakUp backup',
       );
-      final String? path = file?.path;
-      if (path != null && mounted) context.read<SettingsBloc>().add(DatabaseRestoreRequested(path));
+      if (file == null || !mounted) return;
+      final String? path = file.path;
+      if (path == null) return _say('That file could not be read. Copy it to this phone first, then try again.');
+      context.read<SettingsBloc>().add(DatabaseRestoreRequested(path));
     } catch (_) {
       if (mounted) _say('Could not open the file picker');
     }

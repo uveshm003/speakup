@@ -9,6 +9,8 @@ import 'package:hive/hive.dart';
 import 'package:speakup/config/router/app_router.dart';
 import 'package:speakup/config/theme/app_theme.dart';
 import 'package:speakup/core/constants/app_constants.dart';
+import 'package:speakup/core/widgets/keep_awake.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
 import 'package:speakup/features/card_draw/presentation/bloc/category_bloc.dart';
 import 'package:speakup/features/challenges/domain/repositories/challenge_repository.dart';
@@ -53,8 +55,12 @@ Future<void> loadAppFonts() async {
   }
 }
 
+/// Whether the app is keeping the screen on.
+bool screenKeptOn = false;
+
 /// Opens the Hive boxes the router and the coach read. Call from `setUpAll`.
 Future<void> openTestBoxes() async {
+  KeepAwake.set = (bool awake) async => screenKeptOn = awake;
   Hive.init(Directory.systemTemp.createTempSync('speakup_app_test').path);
   if (!Hive.isAdapterRegistered(0)) Hive.registerAdapter(UserSettingsHiveAdapter());
   final Box<UserSettingsHive> settings = await Hive.openBox<UserSettingsHive>(AppConstants.hiveSettingsBoxName);
@@ -149,22 +155,24 @@ class TestApp extends StatelessWidget {
             )..add(const CoachStarted()),
           ),
         ],
-        child: MaterialApp.router(
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: switch (dark) {
-            null => ThemeMode.system,
-            true => ThemeMode.dark,
-            false => ThemeMode.light,
-          },
-          routerConfig: appRouter,
-          builder: (BuildContext context, Widget? child) => switch (textScale) {
-            null => child!,
-            final double scale => MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-              child: child!,
-            ),
-          },
+        child: Today(
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: switch (dark) {
+              null => ThemeMode.system,
+              true => ThemeMode.dark,
+              false => ThemeMode.light,
+            },
+            routerConfig: appRouter,
+            builder: (BuildContext context, Widget? child) => switch (textScale) {
+              null => child!,
+              final double scale => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+            },
+          ),
         ),
       ),
     );

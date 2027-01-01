@@ -107,6 +107,8 @@ class CardDrawBloc extends Bloc<CardDrawEvent, CardDrawState> {
     }
     final result = await _cardRepository.toggleFavorite(event.cardId);
     result.fold((_) {}, (TopicCard updated) {
+      // Another card may have been drawn in the meantime.
+      if (state.currentCard?.cardId != updated.cardId) return;
       emit(state.copyWith(currentCard: updated, isFavorite: updated.isFavorite));
     });
   }

@@ -23,6 +23,8 @@ void main() {
   late MockSessionRepository mockSessionRepository;
   late MockHistoryBloc mockHistoryBloc;
 
+  setUpAll(() => registerFallbackValue(const UserSettings()));
+
   setUp(() {
     mockSettingsRepository = MockSettingsRepository();
     mockSessionRepository = MockSessionRepository();
@@ -36,6 +38,23 @@ void main() {
   }
 
   group('SettingsBloc', () {
+    test('a new problem is not hidden behind an older message', () async {
+      when(() => mockSettingsRepository.saveSettings(any())).thenAnswer((_) async => const Left<Failure, void>(CacheFailure('No room left')));
+      final SettingsBloc bloc = buildBloc();
+      await pumpEventQueue();
+      // No backup service here, which leaves a message behind.
+      bloc.add(const DatabaseExportRequested());
+      await pumpEventQueue();
+      expect(bloc.state.dbActionMessage, isNotNull);
+      for (int i = 0; i < 2; i++) {
+        final Future<List<SettingsState>> seen = bloc.stream.take(2).toList();
+        bloc.add(const DefaultTimerChanged(60));
+        expect((await seen).map((SettingsState s) => s.errorMessage), <String?>[null, 'No room left']);
+        expect(bloc.state.dbActionMessage, isNull);
+      }
+      await bloc.close();
+    });
+
     test('initial state is valid', () {
       expect(buildBloc().state, const SettingsState());
     });

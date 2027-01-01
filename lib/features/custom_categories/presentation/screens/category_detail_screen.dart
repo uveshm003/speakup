@@ -12,11 +12,14 @@ import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/swipe_to_delete.dart';
 import 'package:speakup/core/widgets/undo_snack_bar.dart';
 import 'package:speakup/features/card_draw/domain/entities/topic_card.dart';
+import 'package:speakup/features/card_draw/domain/repositories/card_repository.dart';
 import 'package:speakup/core/widgets/prompt_text.dart';
 import 'package:speakup/features/custom_categories/domain/entities/custom_category.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_card_bloc.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_card_event.dart';
 import 'package:speakup/features/custom_categories/presentation/bloc/custom_card_state.dart';
+import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_bloc.dart';
+import 'package:speakup/features/custom_categories/presentation/bloc/custom_category_event.dart';
 import 'package:speakup/features/custom_categories/presentation/models/create_card_route_args.dart';
 
 /// The cards in one of the user's groups.
@@ -52,11 +55,17 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       listenWhen: (CustomCardState p, CustomCardState c) => c.pendingDeletion != null && c.pendingDeletion != p.pendingDeletion,
       listener: (BuildContext context, CustomCardState state) {
         final CustomCardBloc bloc = context.read<CustomCardBloc>();
+        final CustomCategoryBloc groups = context.read<CustomCategoryBloc>();
+        final CardRepository cards = context.read<CardRepository>();
+        final TopicCard card = state.pendingDeletion!;
         showUndoSnackBar(
           context,
           message: 'Card deleted',
-          onUndo: () {
-            if (!bloc.isClosed) bloc.add(const CardDeleteUndoRequested());
+          onUndo: () async {
+            if (!bloc.isClosed) return bloc.add(const CardDeleteUndoRequested());
+            // Leaving the page deleted the card for good, but the offer to undo is still on the screen.
+            await cards.addCustomCard(card);
+            if (!groups.isClosed) groups.add(const CategoriesLoadRequested());
           },
         );
       },

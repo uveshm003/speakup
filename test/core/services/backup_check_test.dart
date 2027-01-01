@@ -32,6 +32,7 @@ void main() {
   test('reads a whole backup, and an old one with parts missing', () {
     expect(readBackup(jsonEncode(backup()))['version'], 1);
     expect(readBackup('{"version":1}'), <String, dynamic>{'version': 1});
+    expect(() => readBackup('{"version":2}'), throwsA(isA<NewerBackup>()));
   });
 
   final Map<String, String> damaged = <String, String>{
