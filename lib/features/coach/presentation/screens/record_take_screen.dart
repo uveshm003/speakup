@@ -7,6 +7,7 @@ import 'package:speakup/config/theme/app_layout.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/ai/models/model_catalog.dart';
 import 'package:speakup/core/widgets/bottom_action_bar.dart';
+import 'package:speakup/core/widgets/keep_awake.dart';
 import 'package:speakup/core/widgets/live_page.dart';
 import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/voice_line.dart';
@@ -59,36 +60,34 @@ class _RecordTakeScreenState extends State<RecordTakeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return CoachPromptListener(
-      child: MultiBlocListener(
-        listeners: <BlocListener<TakeBloc, TakeState>>[
-          BlocListener<TakeBloc, TakeState>(
-            listenWhen: (TakeState a, TakeState b) => a.phase != b.phase || (b.message.isNotEmpty && a.message != b.message),
-            listener: _onState,
-          ),
-          BlocListener<TakeBloc, TakeState>(
-            listenWhen: (TakeState a, TakeState b) => a.phase != b.phase && b.phase == TakePhase.recording,
-            listener: (_, _) {
-              final VoiceTrace old = _voice;
-              setState(() => _voice = VoiceTrace());
-              // The line on screen lets go of the old trace in the next frame.
-              WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
-            },
-          ),
-          BlocListener<TakeBloc, TakeState>(
-            listenWhen: (TakeState a, TakeState b) => b.phase == TakePhase.recording,
-            listener: (BuildContext context, TakeState s) => _voice.hear(s.seconds / context.read<TakeBloc>().scenario.targetSeconds, s.level),
-          ),
-        ],
-        child: BlocBuilder<TakeBloc, TakeState>(
-          builder: (BuildContext context, TakeState state) => PopScope(
-            canPop: state.phase != TakePhase.analysing,
-            child: switch (state.phase) {
-              TakePhase.analysing => _Analysing(stage: state.stage),
-              TakePhase.recording => _Recording(state: state, voice: _voice),
-              _ => const _Ready(),
-            },
-          ),
+    return MultiBlocListener(
+      listeners: <BlocListener<TakeBloc, TakeState>>[
+        BlocListener<TakeBloc, TakeState>(
+          listenWhen: (TakeState a, TakeState b) => a.phase != b.phase || (b.message.isNotEmpty && a.message != b.message),
+          listener: _onState,
+        ),
+        BlocListener<TakeBloc, TakeState>(
+          listenWhen: (TakeState a, TakeState b) => a.phase != b.phase && b.phase == TakePhase.recording,
+          listener: (_, _) {
+            final VoiceTrace old = _voice;
+            setState(() => _voice = VoiceTrace());
+            // The line on screen lets go of the old trace in the next frame.
+            WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+          },
+        ),
+        BlocListener<TakeBloc, TakeState>(
+          listenWhen: (TakeState a, TakeState b) => b.phase == TakePhase.recording,
+          listener: (BuildContext context, TakeState s) => _voice.hear(s.seconds / context.read<TakeBloc>().scenario.targetSeconds, s.level),
+        ),
+      ],
+      child: BlocBuilder<TakeBloc, TakeState>(
+        builder: (BuildContext context, TakeState state) => PopScope(
+          canPop: state.phase != TakePhase.analysing,
+          child: switch (state.phase) {
+            TakePhase.analysing => KeepAwake(child: _Analysing(stage: state.stage)),
+            TakePhase.recording => _Recording(state: state, voice: _voice),
+            _ => const _Ready(),
+          },
         ),
       ),
     );

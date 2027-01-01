@@ -49,6 +49,8 @@ dependencies:
   flutter_pcm_sound: ^3.3.3
   crypto: ^3.0.8
   firebase_remote_config: ^7.2.0
+  wakelock_plus: ^1.8.2
+  clock: ^1.1.1
 
 dev_dependencies:
   flutter_test:

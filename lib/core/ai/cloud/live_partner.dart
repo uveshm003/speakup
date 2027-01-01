@@ -31,6 +31,9 @@ class LivePartner implements RoleplayPartner {
   final StreamController<RoleplayState> _states = StreamController<RoleplayState>.broadcast();
   final Stopwatch _clock = Stopwatch();
   LiveSession? _session;
+
+  /// Set when this side ends the call, so the line going quiet after that is no surprise.
+  bool _hungUp = false;
   StreamSubscription<Uint8List>? _mic;
   Timer? _ticker;
   RoleplayState _state = const RoleplayState();
@@ -144,10 +147,9 @@ class LivePartner implements RoleplayPartner {
         }
       }
     } catch (_) {
-      if (_state.status != RoleplayStatus.ended) {
-        await _fail('The call dropped.');
-      }
+      // Said below, as when the other end hangs up.
     }
+    if (!_hungUp) await _fail('The call dropped.');
   }
 
   @override
@@ -157,12 +159,14 @@ class LivePartner implements RoleplayPartner {
   Future<void> stopTalking() async {}
 
   Future<void> _shutDown() async {
+    _hungUp = true;
     _ticker?.cancel();
     _clock.stop();
     await _mic?.cancel();
     _mic = null;
     try {
       await _recorder.stop();
+      await _recorder.dispose();
     } catch (_) {}
     try {
       await _session?.close();

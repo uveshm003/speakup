@@ -5,12 +5,21 @@ import 'package:speakup/core/widgets/flush.dart';
 import 'package:speakup/config/theme/app_colors.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/config/theme/app_text_styles.dart';
+import 'package:speakup/core/widgets/keep_awake.dart';
 
 /// The page someone speaks from: claret in both themes, so it is never mistaken for the rest of the app.
 ///
 /// [notes] scroll. [controls] stay at the bottom, or beside the notes on a phone held sideways.
 class LivePage extends StatelessWidget {
-  const LivePage({required this.status, required this.leaveLabel, required this.onLeave, required this.notes, required this.controls, super.key});
+  const LivePage({
+    required this.status,
+    required this.leaveLabel,
+    required this.onLeave,
+    required this.notes,
+    required this.controls,
+    super.key,
+    this.awake = true,
+  });
 
   /// What the microphone is doing, e.g. "Recording".
   final String status;
@@ -18,6 +27,9 @@ class LivePage extends StatelessWidget {
   final VoidCallback onLeave;
   final Widget notes;
   final Widget controls;
+
+  /// Whether the screen has to stay on: while someone is speaking, not while they have paused.
+  final bool awake;
 
   @override
   Widget build(BuildContext context) {
@@ -29,53 +41,56 @@ class LivePage extends StatelessWidget {
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: AppColorsLive.ground,
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: sideBySide ? 1000 : 720),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    // What there is to say comes first: this line stops growing so the prompt keeps its room.
-                    MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1.3,
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Text(status, style: text.titleSmall?.copyWith(color: AppColorsLive.soft)),
+      child: KeepAwake(
+        on: awake,
+        child: Scaffold(
+          backgroundColor: AppColorsLive.ground,
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: sideBySide ? 1000 : 720),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      // What there is to say comes first: this line stops growing so the prompt keeps its room.
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.3,
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(status, style: text.titleSmall?.copyWith(color: AppColorsLive.soft)),
+                              ),
                             ),
-                          ),
-                          Flush.right(
-                            child: TextButton(
-                              style: TextButton.styleFrom(foregroundColor: AppColorsLive.soft),
-                              onPressed: onLeave,
-                              child: Text(leaveLabel),
+                            Flush.right(
+                              child: TextButton(
+                                style: TextButton.styleFrom(foregroundColor: AppColorsLive.soft),
+                                onPressed: onLeave,
+                                child: Text(leaveLabel),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Expanded(
-                      child: sideBySide
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Expanded(child: scrollingNotes),
-                                const SizedBox(width: AppSpacing.xxl),
-                                Expanded(child: SingleChildScrollView(child: controls)),
-                              ],
-                            )
-                          : scrollingNotes,
-                    ),
-                    if (!sideBySide) controls,
-                  ],
+                      const SizedBox(height: AppSpacing.sm),
+                      Expanded(
+                        child: sideBySide
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Expanded(child: scrollingNotes),
+                                  const SizedBox(width: AppSpacing.xxl),
+                                  Expanded(child: SingleChildScrollView(child: controls)),
+                                ],
+                              )
+                            : scrollingNotes,
+                      ),
+                      if (!sideBySide) controls,
+                    ],
+                  ),
                 ),
               ),
             ),
