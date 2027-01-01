@@ -57,23 +57,34 @@ final class RoleplayPartnerChanged extends RoleplayEvent {
 }
 
 class RoleplayBlocState extends Equatable {
-  const RoleplayBlocState({this.route, this.partner = const RoleplayState(), this.saved = false, this.unavailableReason = ''});
+  const RoleplayBlocState({
+    this.route,
+    this.partner = const RoleplayState(),
+    this.saved = false,
+    this.saveFailed = false,
+    this.unavailableReason = '',
+  });
 
   final RoleplayRoute? route;
   final RoleplayState partner;
   final bool saved;
+
+  /// The conversation is over and could not be kept.
+  final bool saveFailed;
 
   /// Why roleplay cannot start, in words for the user.
   final String unavailableReason;
 
   bool get live => route == RoleplayRoute.live;
 
-  RoleplayBlocState copyWith({RoleplayRoute? route, RoleplayState? partner, bool? saved, String? unavailableReason}) => RoleplayBlocState(
-    route: route ?? this.route,
-    partner: partner ?? this.partner,
-    saved: saved ?? this.saved,
-    unavailableReason: unavailableReason ?? this.unavailableReason,
-  );
+  RoleplayBlocState copyWith({RoleplayRoute? route, RoleplayState? partner, bool? saved, bool? saveFailed, String? unavailableReason}) =>
+      RoleplayBlocState(
+        route: route ?? this.route,
+        partner: partner ?? this.partner,
+        saved: saved ?? this.saved,
+        saveFailed: saveFailed ?? this.saveFailed,
+        unavailableReason: unavailableReason ?? this.unavailableReason,
+      );
 
   @override
   List<Object?> get props => <Object?>[
@@ -85,6 +96,7 @@ class RoleplayBlocState extends Equatable {
     partner.error,
     partner.notice,
     saved,
+    saveFailed,
     unavailableReason,
   ];
 }
@@ -172,22 +184,22 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
   Future<void> _onPartnerChanged(RoleplayPartnerChanged event, Emitter<RoleplayBlocState> emit) async {
     emit(state.copyWith(partner: event.partner));
     if (event.partner.status == RoleplayStatus.ended && !state.saved) {
-      await _saveOnce(event.partner);
-      emit(state.copyWith(saved: true));
+      final bool kept = await _saveOnce(event.partner);
+      emit(state.copyWith(saved: true, saveFailed: !kept));
     }
   }
 
   /// Ending and leaving can happen together, and both save. A call saved twice would also use up its minutes twice.
-  Future<void> _saveOnce(RoleplayState s) => _saving ??= _save(s);
-  Future<void>? _saving;
+  Future<bool> _saveOnce(RoleplayState s) => _saving ??= _save(s);
+  Future<bool>? _saving;
 
-  Future<void> _save(RoleplayState s) async {
+  Future<bool> _save(RoleplayState s) async {
     if (state.live && s.seconds > 0) {
       await _usage.addLiveSeconds(DateTime.now(), s.seconds);
       _onUsageChanged();
     }
-    if (s.lines.where((RoleplayLine l) => l.speaker == RoleplaySpeaker.user).isEmpty) return;
-    await _records.saveRoleplay(
+    if (s.lines.where((RoleplayLine l) => l.speaker == RoleplaySpeaker.user).isEmpty) return true;
+    final result = await _records.saveRoleplay(
       RoleplaySession(
         id: 'rp_${DateTime.now().millisecondsSinceEpoch}',
         scenarioId: scenario.id,
@@ -199,6 +211,7 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
         lines: s.lines,
       ),
     );
+    return result.isRight();
   }
 
   @override

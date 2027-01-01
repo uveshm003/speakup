@@ -240,6 +240,7 @@ class _ActivePracticeBodyState extends State<_ActivePracticeBody> with WidgetsBi
               : _isRecording
               ? 'Recording'
               : 'Speaking, not recorded',
+          awake: state.status != TimerStatus.paused,
           leaveLabel: 'Leave',
           onLeave: _discard,
           notes: notes,

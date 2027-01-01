@@ -183,6 +183,7 @@ class PushToTalkPartner implements RoleplayPartner {
     try {
       if (_state.status == RoleplayStatus.listening) await _recorder.cancel();
       await _chat?.close();
+      await _recorder.dispose();
     } catch (_) {}
     _emit(_state.copyWith(status: RoleplayStatus.ended));
     await _states.close();
