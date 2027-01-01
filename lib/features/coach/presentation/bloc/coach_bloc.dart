@@ -57,6 +57,7 @@ class CoachBloc extends Bloc<CoachEvent, CoachState> {
   final EntitlementRepository _entitlements;
   final DateTime Function() _clock;
   StreamSubscription<Map<String, ModelState>>? _modelSub;
+  final Set<String> _checking = <String>{};
   StreamSubscription<Entitlement>? _proSub;
 
   Future<void> _onStarted(CoachStarted event, Emitter<CoachState> emit) async {
@@ -98,19 +99,33 @@ class CoachBloc extends Bloc<CoachEvent, CoachState> {
   }
 
   Future<void> _onProfileSaved(CoachProfileSaved event, Emitter<CoachState> emit) async {
-    await _profiles.saveProfile(event.profile);
-    emit(state.copyWith(profile: event.profile));
+    final result = await _profiles.saveProfile(event.profile);
+    emit(
+      result.isRight()
+          ? state.copyWith(profile: event.profile)
+          : state.copyWith(prompt: const CoachPrompt.message('Your answers could not be saved. Check that there is free space, then try again.')),
+    );
   }
 
   Future<void> _onPreferencesChanged(CoachPreferencesChanged event, Emitter<CoachState> emit) async {
-    await _profiles.savePreferences(event.preferences);
-    emit(state.copyWith(preferences: event.preferences));
+    final result = await _profiles.savePreferences(event.preferences);
+    emit(
+      result.isRight()
+          ? state.copyWith(preferences: event.preferences)
+          : state.copyWith(prompt: const CoachPrompt.message('That choice could not be saved. Check that there is free space, then try again.')),
+    );
   }
 
   Future<void> _onInstall(CoachModelInstallRequested event, Emitter<CoachState> emit) async {
     final ModelManager? models = (await _aiFuture).models;
-    if (models == null) return;
-    final DownloadCheck check = await models.check(event.spec);
+    // Pressed twice, it would ask twice.
+    if (models == null || !_checking.add(event.spec.id)) return;
+    final DownloadCheck check;
+    try {
+      check = await models.check(event.spec);
+    } finally {
+      _checking.remove(event.spec.id);
+    }
     if (!check.enoughSpace) {
       emit(
         state.copyWith(
@@ -137,9 +152,12 @@ class CoachBloc extends Bloc<CoachEvent, CoachState> {
   }
 
   Future<void> _onDeleteAll(CoachAllDataDeleteRequested event, Emitter<CoachState> emit) async {
-    await _takes.deleteAll();
-    await _records.clear();
-    await _profiles.clear();
+    // Each part is tried even when one fails, so as little as possible stays behind.
+    final List<bool> done = <bool>[(await _takes.deleteAll()).isRight(), (await _records.clear()).isRight(), (await _profiles.clear()).isRight()];
+    if (done.contains(false)) {
+      emit(state.copyWith(prompt: const CoachPrompt.message('Not all of your coach data could be deleted. Try again.')));
+      return;
+    }
     emit(state.copyWith(clearProfile: true, preferences: const CoachPreferences(), prompt: const CoachPrompt.message('Your coach data is deleted.')));
   }
 

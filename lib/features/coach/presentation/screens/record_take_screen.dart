@@ -33,9 +33,18 @@ class RecordTakeScreen extends StatefulWidget {
 
 class _RecordTakeScreenState extends State<RecordTakeScreen> {
   VoiceTrace _voice = VoiceTrace();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    final TakeBloc bloc = context.read<TakeBloc>();
+    _lifecycle = AppLifecycleListener(onHide: () => bloc.add(const TakeHidden(true)), onShow: () => bloc.add(const TakeHidden(false)));
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _voice.dispose();
     super.dispose();
   }

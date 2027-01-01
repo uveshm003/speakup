@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import 'ai_router.dart';
@@ -66,7 +67,7 @@ abstract class AiServices {
 }
 
 /// What the server allows, read from Remote Config. Off when the build has no cloud.
-class CloudAllowances {
+class CloudAllowances extends Equatable {
   const CloudAllowances({
     required this.feedbackEnabled,
     required this.liveEnabled,
@@ -94,4 +95,15 @@ class CloudAllowances {
   final int proFeedbackPerMonth;
   final int proLiveMinutesPerMonth;
   final int liveSessionMaxMinutes;
+
+  @override
+  List<Object?> get props => <Object?>[
+    feedbackEnabled,
+    liveEnabled,
+    scenariosEnabled,
+    freeFeedbackPerMonth,
+    proFeedbackPerMonth,
+    proLiveMinutesPerMonth,
+    liveSessionMaxMinutes,
+  ];
 }

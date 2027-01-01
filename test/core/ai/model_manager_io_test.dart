@@ -77,4 +77,54 @@ void main() {
     expect(File('${root.path}/test-model/model.onnx').existsSync(), isFalse);
     expect(File('${root.path}/test-model/model.onnx.part').existsSync(), isFalse);
   });
+
+  group('a download that stops moving', () {
+    late HttpServer stuck;
+    late int asked;
+
+    setUp(() async {
+      asked = 0;
+      stuck = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      stuck.listen((HttpRequest request) async {
+        asked++;
+        request.response.contentLength = body.length;
+        request.response.add(body.sublist(0, 20 * 1024));
+        await request.response.flush();
+      });
+    });
+    tearDown(() => stuck.close(force: true));
+
+    ModelSpec stuckSpec() => ModelSpec(
+      id: 'test-model',
+      title: 'Test model',
+      description: '',
+      kind: ModelKind.speech,
+      bytes: body.length,
+      files: <ModelFile>[ModelFile('model.onnx', 'http://127.0.0.1:${stuck.port}/model.onnx', body.length, '0' * 64)],
+      speechType: SpeechModelType.whisper,
+    );
+
+    test('can be cancelled, and then started again', () async {
+      final ModelManagerIo models = ModelManagerIo(root: root, languageModelSupported: false);
+      final Future<void> first = models.install(stuckSpec());
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await models.cancel('test-model');
+      await first.timeout(const Duration(seconds: 2));
+      expect(models.stateOf('test-model').phase, ModelPhase.notInstalled);
+
+      await models.install(spec(sha256.convert(body).toString()));
+      expect(models.stateOf('test-model').isInstalled, isTrue);
+    });
+
+    test('is not downloaded a second time beside the first', () async {
+      final ModelManagerIo models = ModelManagerIo(root: root, languageModelSupported: false);
+      final Future<void> first = models.install(stuckSpec());
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      unawaited(models.install(stuckSpec()).catchError((Object _) {}));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(asked, 1);
+      await models.cancel('test-model');
+      await first.timeout(const Duration(seconds: 2));
+    });
+  });
 }

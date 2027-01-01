@@ -24,6 +24,8 @@ class ModelManagerIo extends ModelManager {
   final String _unsupportedReason;
   final Map<String, ModelState> _states = <String, ModelState>{};
   final Map<String, bool> _cancelled = <String, bool>{};
+  final Map<String, HttpClient> _clients = <String, HttpClient>{};
+  final Map<String, Future<void>> _running = <String, Future<void>>{};
   final Map<String, CancelToken> _edgeTokens = <String, CancelToken>{};
   final StreamController<Map<String, ModelState>> _changes = StreamController<Map<String, ModelState>>.broadcast();
 
@@ -80,6 +82,21 @@ class ModelManagerIo extends ModelManager {
 
   @override
   Future<void> install(ModelSpec spec) async {
+    final Future<void>? running = _running[spec.id];
+    if (running != null) {
+      // Two downloads would write into the same file.
+      if (!(_cancelled[spec.id] ?? false)) return running;
+      await running;
+    }
+    final Future<void> install = _running[spec.id] = _install(spec);
+    try {
+      await install;
+    } finally {
+      if (identical(_running[spec.id], install)) _running.remove(spec.id);
+    }
+  }
+
+  Future<void> _install(ModelSpec spec) async {
     _cancelled[spec.id] = false;
     _set(spec.id, const ModelState(ModelPhase.downloading));
     try {
@@ -102,7 +119,7 @@ class ModelManagerIo extends ModelManager {
     final File marker = File('${dir.path}/.verified');
     if (marker.existsSync()) marker.deleteSync();
     int done = 0;
-    final HttpClient http = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    final HttpClient http = _clients[spec.id] = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
       for (final ModelFile f in spec.files) {
         final File target = File('${dir.path}/${f.name}');
@@ -118,7 +135,7 @@ class ModelManagerIo extends ModelManager {
         final _DigestSink digestSink = _DigestSink();
         final ByteConversionSink hasher = sha256.startChunkedConversion(digestSink);
         try {
-          await for (final List<int> chunk in response) {
+          await for (final List<int> chunk in response.timeout(const Duration(seconds: 60))) {
             if (_cancelled[spec.id] ?? false) throw const _Cancelled();
             sink.add(chunk);
             hasher.add(chunk);
@@ -138,6 +155,7 @@ class ModelManagerIo extends ModelManager {
       }
       await marker.writeAsString(DateTime.now().toIso8601String());
     } finally {
+      _clients.remove(spec.id);
       http.close(force: true);
     }
   }
@@ -159,6 +177,8 @@ class ModelManagerIo extends ModelManager {
   Future<void> cancel(String id) async {
     _cancelled[id] = true;
     _edgeTokens[id]?.cancel('Cancelled by the user');
+    // Without this, a download that has stopped moving would never notice.
+    _clients[id]?.close(force: true);
   }
 
   @override
@@ -180,7 +200,7 @@ class ModelManagerIo extends ModelManager {
   static Future<String> _sha256Of(File f) async => (await sha256.bind(f.openRead()).first).toString();
 
   static String _describe(Object e) {
-    if (e is SocketException || e is HttpException) return 'The download stopped. Check your connection and try again.';
+    if (e is SocketException || e is HttpException || e is TimeoutException) return 'The download stopped. Check your connection and try again.';
     if (e is FileSystemException) return e.message.contains('checksum') ? 'The download was damaged. Try again.' : 'Not enough space on the phone.';
     return 'The download failed. Try again.';
   }

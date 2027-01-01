@@ -90,6 +90,35 @@ void main() {
       await bloc.close();
     });
 
+    test('hiding the app holds the take until it is back', () async {
+      bloc.add(const TakeStartRequested());
+      await pause(300);
+      bloc.add(const TakeHidden(true));
+      await pause();
+      expect(mic.paused, isTrue);
+      final double held = bloc.state.seconds;
+      await pause(900);
+      expect(bloc.state.seconds, closeTo(held, 0.3));
+      bloc.add(const TakeHidden(false));
+      await pause(600);
+      expect(mic.paused, isFalse);
+      expect(bloc.state.seconds, greaterThan(held + 0.3));
+      await bloc.close();
+    });
+
+    test('a second refusal of the microphone is said again', () async {
+      mic.refused = true;
+      final List<String> said = <String>[];
+      final StreamSubscription<TakeState> sub = bloc.stream.listen((TakeState s) => said.add(s.message));
+      bloc.add(const TakeStartRequested());
+      await pause();
+      bloc.add(const TakeStartRequested());
+      await pause();
+      expect(said.where((String m) => m.contains('needs the microphone')), hasLength(2));
+      await sub.cancel();
+      await bloc.close();
+    });
+
     test('pressing Done twice ends the take once', () async {
       bloc.add(const TakeStartRequested());
       await pause();
@@ -223,11 +252,13 @@ class _Recorder extends CoachRecorder {
   int starts = 0;
   int stops = 0;
   bool recording = false;
+  bool paused = false;
+  bool refused = false;
 
   @override
   Future<bool> hasPermission() async {
     if (permissionError) throw Exception('no activity');
-    return permission?.future ?? true;
+    return permission?.future ?? !refused;
   }
 
   @override
@@ -251,6 +282,12 @@ class _Recorder extends CoachRecorder {
 
   @override
   Future<void> cancel() async => recording = false;
+
+  @override
+  Future<void> pause() async => paused = true;
+
+  @override
+  Future<void> resume() async => paused = false;
 
   @override
   Future<void> dispose() async => recording = false;
