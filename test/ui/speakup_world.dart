@@ -70,7 +70,7 @@ Widget speakUp({required bool full, bool ready = false, Microphone microphone = 
   final DateTime now = DateTime.now();
   final MemorySessionRepository sessions = MemorySessionRepository(<PracticeSession>[
     if (full) ...<PracticeSession>[
-      testSession('s1', now, recordingPath: '${root.path}/kept.m4a'),
+      testSession('s1', now, recordingPath: '${root.path}/recordings/kept.m4a'),
       testSession('s2', now, wasCompleted: false, recordingPath: '/gone/s2.m4a'),
       testSession('s3', DateTime(now.year, now.month, now.day - 1, 9)),
       for (int i = 0; i < 25; i++) testSession('old$i', DateTime(now.year, now.month - 1, 1 + i, 9)),
@@ -187,7 +187,9 @@ Future<void> prepareSpeakUp() async {
   await loadAppFonts();
   await openTestBoxes();
   root = Directory.systemTemp.createTempSync('speakup_world');
-  File('${root.path}/kept.m4a').writeAsBytesSync(const <int>[1, 2, 3]);
+  File('${root.path}/recordings/kept.m4a')
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(const <int>[1, 2, 3]);
   PathProviderPlatform.instance = FakePaths(root.path);
   PackageInfo.setMockInitialValues(appName: 'SpeakUp', packageName: 'speakup', version: '1.0.0', buildNumber: '1', buildSignature: '');
 }

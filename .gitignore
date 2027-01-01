@@ -126,3 +126,6 @@ cloud.json
 # Swift Package Manager pins and Flutter migration backups (pubspec.lock is not tracked either)
 **/xcshareddata/swiftpm/Package.resolved
 *.backup
+
+# For the database tests, from tool/get_objectbox.sh
+lib/libobjectbox.*

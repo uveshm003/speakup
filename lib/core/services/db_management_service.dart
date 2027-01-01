@@ -3,11 +3,13 @@ import 'dart:io';
 import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:fpdart/fpdart.dart';
 import 'package:hive_flutter/hive_flutter.dart' as hive;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:speakup/core/constants/app_assets.dart';
 import 'package:speakup/core/constants/app_constants.dart';
 import 'package:speakup/core/errors/failures.dart';
 import 'package:speakup/core/services/backup_check.dart';
@@ -43,8 +45,7 @@ class DbManagementService {
   /// [origin] is where the sheet points on an iPad, which refuses to open one without it.
   Future<Either<Failure, bool>> exportAndShare({Rect? origin}) async {
     try {
-      final Map<String, dynamic> payload = _buildExportPayload();
-      final String json = const JsonEncoder.withIndent('  ').convert(payload);
+      final String json = await backupJson();
 
       // The copy that counts is the one that is shared, so this one can go when the phone needs the room.
       final Directory dir = await getTemporaryDirectory();
@@ -66,9 +67,19 @@ class DbManagementService {
     }
   }
 
-  Map<String, dynamic> _buildExportPayload() {
-    // Custom cards only — built-in cards are always re-seeded from assets
-    final List<TopicCardEntity> customCards = _cardBox.getAll().where((TopicCardEntity c) => c.isCustom).toList();
+  /// Everything a backup holds, as the text of its file.
+  Future<String> backupJson() async {
+    final List<dynamic> deck = jsonDecode(await rootBundle.loadString(AppAssets.cardsJson)) as List<dynamic>;
+    final Map<String, String> shipped = <String, String>{
+      for (final Map<String, dynamic> c in deck.cast<Map<String, dynamic>>()) c['id'] as String: jsonEncode(<dynamic>[c['guide'], c['vocabBoost']]),
+    };
+    bool isEdited(TopicCardEntity c) => shipped[c.cardId] != jsonEncode(<dynamic>[jsonDecode(c.guideJson), jsonDecode(c.vocabJson)]);
+    return const JsonEncoder.withIndent('  ').convert(_buildExportPayload(isEdited));
+  }
+
+  Map<String, dynamic> _buildExportPayload(bool Function(TopicCardEntity card) isEdited) {
+    final List<TopicCardEntity> cards = _cardBox.getAll();
+    final List<TopicCardEntity> customCards = cards.where((TopicCardEntity c) => c.isCustom).toList();
     final List<CustomCategoryEntity> categories = _categoryBox.getAll();
     final List<PracticeSessionEntity> sessions = _sessionBox.getAll();
     final UserSettingsHive? settings = _settingsBox.get(AppConstants.hiveUserSettingsKey);
@@ -77,9 +88,14 @@ class DbManagementService {
       'version': 1,
       'exportedAt': DateTime.now().toIso8601String(),
       'customCards': customCards.map(_cardToMap).toList(),
+      // The cards that come with the app are put back from its own files, so only notes someone changed are kept.
+      'editedCards': <Map<String, dynamic>>[
+        for (final TopicCardEntity c in cards)
+          if (!c.isCustom && isEdited(c)) <String, dynamic>{'cardId': c.cardId, 'guideJson': c.guideJson, 'vocabJson': c.vocabJson},
+      ],
       'categories': categories.map(_categoryToMap).toList(),
       'favoriteCardIds': <String>[
-        for (final TopicCardEntity c in _cardBox.getAll())
+        for (final TopicCardEntity c in cards)
           if (c.isFavorite) c.cardId,
       ],
       'sessions': sessions.map(_sessionToMap).toList(),
@@ -108,6 +124,16 @@ class DbManagementService {
         // Categories first: cards reference them.
         records('categories').forEach(_upsertCategory);
         records('customCards').forEach(_upsertCard);
+        final Map<Object?, Map<String, dynamic>> edited = <Object?, Map<String, dynamic>>{
+          for (final Map<String, dynamic> m in records('editedCards')) m['cardId']: m,
+        };
+        _cardBox.putMany(<TopicCardEntity>[
+          for (final TopicCardEntity c in _cardBox.getAll())
+            if (!c.isCustom && edited.containsKey(c.cardId))
+              c
+                ..guideJson = edited[c.cardId]!['guideJson'] as String? ?? c.guideJson
+                ..vocabJson = edited[c.cardId]!['vocabJson'] as String? ?? c.vocabJson,
+        ]);
         // Favorites among the built-in cards (older backups have none).
         final Set<dynamic> favorites = <dynamic>{...?(payload['favoriteCardIds'] as List<dynamic>?)};
         _cardBox.putMany(<TopicCardEntity>[

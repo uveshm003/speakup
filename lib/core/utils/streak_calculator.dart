@@ -44,7 +44,9 @@ abstract final class StreakCalculator {
   /// Steps by calendar day: a day can be 23 or 25 hours long when the clocks change.
   static DateTime _previousDay(DateTime d) => DateTime(d.year, d.month, d.day - 1);
 
+  /// The day on the phone: a time kept in UTC can be on another day there.
   static DateTime _dateOnly(DateTime d) {
-    return DateTime(d.year, d.month, d.day);
+    final DateTime local = d.toLocal();
+    return DateTime(local.year, local.month, local.day);
   }
 }
