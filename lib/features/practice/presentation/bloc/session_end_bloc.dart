@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 
+import 'package:clock/clock.dart';
 import 'package:speakup/features/practice/domain/entities/practice_session.dart';
 import 'package:speakup/features/practice/domain/repositories/session_repository.dart';
 import 'package:speakup/features/practice/presentation/models/practice_route_args.dart';
@@ -24,11 +25,13 @@ class SessionEndBloc extends Bloc<SessionEndEvent, SessionEndState> {
 
   /// Fixed once, so trying again after a failure saves the same session.
   late final String _sessionId = 's_${DateTime.now().microsecondsSinceEpoch}_${_args.card.cardId}';
-  late final DateTime _completedAt = DateTime.now();
+  late final DateTime _completedAt = clock.now();
 
   Future<void> _onLoad(SessionEndLoadRequested event, Emitter<SessionEndState> emit) async {
     emit(state.copyWith(status: SessionEndStatus.loading));
 
+    // The stored streak may have run out since it was last looked at.
+    await _settingsRepository.updateStreak();
     final settingsBefore = await _settingsRepository.getSettings();
     final int streakBefore = settingsBefore.fold((_) => 0, (s) => s.currentStreak);
 
@@ -76,7 +79,7 @@ class SessionEndBloc extends Bloc<SessionEndEvent, SessionEndState> {
   }
 
   static int _sessionsThisWeekCount(List<DateTime> completedAts) {
-    final DateTime now = DateTime.now();
+    final DateTime now = clock.now();
     final DateTime startOfWeek = DateTime(now.year, now.month, now.day - (now.weekday - DateTime.monday));
     int n = 0;
     for (final DateTime t in completedAts) {

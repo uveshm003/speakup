@@ -14,6 +14,7 @@ import 'package:speakup/config/theme/theme_brightness_observer.dart';
 import 'package:speakup/core/constants/app_constants.dart';
 import 'package:speakup/core/constants/app_strings.dart';
 import 'package:speakup/core/ai/ai_services.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/features/coach/data/datasources/scenario_asset_source.dart';
 import 'package:speakup/features/coach/data/repositories/coach_profile_repository_impl.dart';
 import 'package:speakup/features/coach/data/repositories/coach_records_repository_impl.dart';
@@ -120,28 +121,30 @@ class SpeakUpApp extends StatelessWidget {
               buildWhen: (SettingsState p, SettingsState c) => p.settings.textSizeScale != c.settings.textSizeScale,
               builder: (BuildContext context, SettingsState settingsState) {
                 return ThemeBrightnessObserver(
-                  child: MaterialApp.router(
-                    title: AppStrings.appTitle,
-                    theme: AppTheme.light,
-                    darkTheme: AppTheme.dark,
-                    themeMode: themeState.mode,
-                    routerConfig: appRouter,
-                    debugShowCheckedModeBanner: false,
-                    builder: (BuildContext context, Widget? child) {
-                      final MediaQueryData mq = MediaQuery.of(context);
-                      return MediaQuery(
-                        // The in-app size multiplies the phone's own setting instead of replacing it.
-                        data: mq.copyWith(
-                          textScaler: TextScaler.linear((mq.textScaler.scale(1) * settingsState.settings.textSizeScale).clamp(0.8, 2.0)),
-                        ),
-                        // Pages without an app bar would otherwise keep the light clock and icons of the
-                        // speaking page.
-                        child: AnnotatedRegion<SystemUiOverlayStyle>(
-                          value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-                          child: child ?? const SizedBox.shrink(),
-                        ),
-                      );
-                    },
+                  child: Today(
+                    child: MaterialApp.router(
+                      title: AppStrings.appTitle,
+                      theme: AppTheme.light,
+                      darkTheme: AppTheme.dark,
+                      themeMode: themeState.mode,
+                      routerConfig: appRouter,
+                      debugShowCheckedModeBanner: false,
+                      builder: (BuildContext context, Widget? child) {
+                        final MediaQueryData mq = MediaQuery.of(context);
+                        return MediaQuery(
+                          // The in-app size multiplies the phone's own setting instead of replacing it.
+                          data: mq.copyWith(
+                            textScaler: TextScaler.linear((mq.textScaler.scale(1) * settingsState.settings.textSizeScale).clamp(0.8, 2.0)),
+                          ),
+                          // Pages without an app bar would otherwise keep the light clock and icons of the
+                          // speaking page.
+                          child: AnnotatedRegion<SystemUiOverlayStyle>(
+                            value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+                            child: child ?? const SizedBox.shrink(),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 );
               },

@@ -35,7 +35,8 @@ class DayBars extends StatelessWidget {
                               day: day,
                               done: progress?.completedDays.contains(day) ?? false,
                               today: day == today,
-                              onTap: onDay == null ? null : () => onDay!(day),
+                              // A day still to come has no prompt yet.
+                              onTap: onDay == null || day > today ? null : () => onDay!(day),
                             ),
                     ),
                 ],

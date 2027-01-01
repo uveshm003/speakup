@@ -9,6 +9,7 @@ import 'package:speakup/core/widgets/loading_widget.dart';
 import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/features/card_draw/presentation/widgets/library_header.dart';
 import 'package:speakup/features/challenges/domain/built_in_challenges.dart';
 import 'package:speakup/features/challenges/domain/entities/challenge_def.dart';
@@ -32,14 +33,28 @@ class ChallengesScreen extends StatelessWidget {
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(state.errorMessage!))),
       builder: (BuildContext context, ChallengesState state) {
+        // The day of each challenge moves on by itself overnight.
+        Today.of(context);
         final Map<String, ChallengeProgress> progress = state.progress;
-        List<ChallengeDef> where(bool Function(ChallengeProgress? p) test) =>
-            kBuiltInChallenges.where((ChallengeDef d) => test(progress[d.id])).toList();
+        // Done, or out of days.
+        bool over(ChallengeDef d) => (progress[d.id]?.isCompleted ?? false) || (progress[d.id]?.hasEnded(d.durationDays) ?? false);
 
         final List<(String, List<ChallengeDef>)> groups = <(String, List<ChallengeDef>)>[
-          ('Under way', where((ChallengeProgress? p) => p != null && !p.isCompleted)),
-          ('Join one', where((ChallengeProgress? p) => p == null)),
-          ('Finished', where((ChallengeProgress? p) => p?.isCompleted ?? false)),
+          (
+            'Under way',
+            <ChallengeDef>[
+              for (final ChallengeDef d in kBuiltInChallenges)
+                if (progress.containsKey(d.id) && !over(d)) d,
+            ],
+          ),
+          (
+            'Join one',
+            <ChallengeDef>[
+              for (final ChallengeDef d in kBuiltInChallenges)
+                if (!progress.containsKey(d.id)) d,
+            ],
+          ),
+          ('Finished', kBuiltInChallenges.where(over).toList()),
         ];
 
         return Scaffold(

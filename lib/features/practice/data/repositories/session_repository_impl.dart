@@ -69,9 +69,8 @@ class SessionRepositoryImpl implements SessionRepository {
       final Query<PracticeSessionEntity> q = _box.query(PracticeSessionEntity_.sessionId.equals(sessionId)).build();
       try {
         final PracticeSessionEntity? e = q.findFirst();
-        if (e == null) {
-          return Left<Failure, void>(CacheFailure('Session not found: $sessionId'));
-        }
+        // Gone already, as after deleting everything while this one waited out its undo.
+        if (e == null) return const Right<Failure, void>(null);
         // Delete the associated recording file if one exists
         final String? recordingPath = e.recordingPath;
         _box.remove(e.id);

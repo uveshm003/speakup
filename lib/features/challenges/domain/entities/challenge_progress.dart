@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:equatable/equatable.dart';
 
 /// Persisted progress for one enrolled challenge.
@@ -28,7 +29,7 @@ class ChallengeProgress extends Equatable {
   // ── Computed helpers ─────────────────────────────────────────────────────
 
   /// Number of calendar days elapsed since enrolment (0-based). May run past the challenge's length.
-  int get currentDay => dayOn(DateTime.now());
+  int get currentDay => dayOn(clock.now());
 
   /// The 0-based challenge day that [when] falls on. Days turn over at local midnight, not 24 hours after enrolling.
   int dayOn(DateTime when) {

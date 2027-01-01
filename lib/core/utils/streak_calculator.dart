@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 /// Pure streak logic from session completion timestamps.
 abstract final class StreakCalculator {
   StreakCalculator._();
@@ -19,7 +21,7 @@ abstract final class StreakCalculator {
     final List<DateTime> sorted = days.toList()..sort((DateTime a, DateTime b) => b.compareTo(a));
     final DateTime mostRecent = sorted.first;
 
-    final DateTime today = _dateOnly(now ?? DateTime.now());
+    final DateTime today = _dateOnly(now ?? clock.now());
     final DateTime yesterday = _previousDay(today);
     if (mostRecent != today && mostRecent != yesterday) {
       return 0;
