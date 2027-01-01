@@ -76,7 +76,8 @@ class ModelTile extends StatelessWidget {
   }
 }
 
-/// Listens for the coach's questions (download off Wi-Fi, messages) and shows them. Wrap each coach screen in it.
+/// Listens for the coach's questions (download off Wi-Fi, messages) and shows them. One is enough for the whole app, under the
+/// pages that are pushed over it: two would ask twice.
 class CoachPromptListener extends StatelessWidget {
   const CoachPromptListener({required this.child, super.key});
 

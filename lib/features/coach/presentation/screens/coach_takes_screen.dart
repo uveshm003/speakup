@@ -5,6 +5,7 @@ import 'package:speakup/config/router/app_routes.dart';
 import 'package:speakup/config/theme/app_spacing.dart';
 import 'package:speakup/core/ai/voice/roleplay_partner.dart';
 import 'package:speakup/core/widgets/app_sheet.dart';
+import 'package:speakup/core/widgets/confirm_delete.dart';
 import 'package:speakup/core/widgets/empty_state_widget.dart';
 import 'package:speakup/core/widgets/loading_widget.dart';
 import 'package:speakup/core/widgets/page_body.dart';
@@ -68,11 +69,20 @@ class CoachTakesScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _deleteRoleplay(BuildContext context, RoleplaySession r) async {
+    final ProgressBloc bloc = context.read<ProgressBloc>();
+    if (await confirmDelete(context, title: 'Delete this roleplay?', body: 'What you both said is removed.')) bloc.add(ProgressRoleplayDeleted(r.id));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: BlocBuilder<ProgressBloc, ProgressState>(
+        child: BlocConsumer<ProgressBloc, ProgressState>(
+          listenWhen: (ProgressState p, ProgressState c) => c.message.isNotEmpty && c.message != p.message,
+          listener: (BuildContext context, ProgressState state) => ScaffoldMessenger.of(context)
+            ..clearSnackBars()
+            ..showSnackBar(SnackBar(content: Text(state.message))),
           builder: (BuildContext context, ProgressState state) {
             if (state.status == ProgressStatus.loading) return const LoadingWidget(message: 'Finding your takes…');
             final MaterialLocalizations dates = MaterialLocalizations.of(context);
@@ -106,7 +116,7 @@ class CoachTakesScreen extends StatelessWidget {
                         subtitle: '${dates.formatMediumDate(r.createdAt)}, ${formatSeconds(r.seconds)} with the ${r.persona.label.toLowerCase()}',
                         onTap: () => _showRoleplay(context, r),
                         button: TextButton(
-                          onPressed: () => context.read<ProgressBloc>().add(ProgressRoleplayDeleted(r.id)),
+                          onPressed: () => _deleteRoleplay(context, r),
                           child: Text('Delete', semanticsLabel: 'Delete roleplay ${r.scenarioTitle}'),
                         ),
                       ),
@@ -133,6 +143,7 @@ class _TakeRow extends StatelessWidget {
     final bool measured = take.metrics != null && take.metrics!.wordCount > 0;
     return SwipeToDelete(
       id: take.id,
+      confirm: () => confirmDeleteTake(context),
       onDelete: () => context.read<ProgressBloc>().add(ProgressTakeDeleted(take.id)),
       child: Material(
         type: MaterialType.transparency,

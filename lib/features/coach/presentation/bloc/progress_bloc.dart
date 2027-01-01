@@ -38,13 +38,21 @@ final class ProgressRoleplayDeleted extends ProgressEvent {
 enum ProgressStatus { loading, ready }
 
 class ProgressState extends Equatable {
-  const ProgressState({this.status = ProgressStatus.loading, this.takes = const <Take>[], this.roleplays = const <RoleplaySession>[]});
+  const ProgressState({
+    this.status = ProgressStatus.loading,
+    this.takes = const <Take>[],
+    this.roleplays = const <RoleplaySession>[],
+    this.message = '',
+  });
 
   final ProgressStatus status;
 
   /// Newest first.
   final List<Take> takes;
   final List<RoleplaySession> roleplays;
+
+  /// Something that went wrong, to be said once.
+  final String message;
 
   /// Analysed takes with words in them, oldest first, measured with the current metrics version, for trend charts. A
   /// silent take would chart as 0 words a minute and 0 fillers, which says nothing about the speaker.
@@ -60,11 +68,11 @@ class ProgressState extends Equatable {
     return same.length > 20 ? same.sublist(same.length - 20) : same;
   }
 
-  ProgressState copyWith({ProgressStatus? status, List<Take>? takes, List<RoleplaySession>? roleplays}) =>
-      ProgressState(status: status ?? this.status, takes: takes ?? this.takes, roleplays: roleplays ?? this.roleplays);
+  ProgressState copyWith({ProgressStatus? status, List<Take>? takes, List<RoleplaySession>? roleplays, String? message}) =>
+      ProgressState(status: status ?? this.status, takes: takes ?? this.takes, roleplays: roleplays ?? this.roleplays, message: message ?? '');
 
   @override
-  List<Object?> get props => <Object?>[status, takes, roleplays];
+  List<Object?> get props => <Object?>[status, takes, roleplays, message];
 }
 
 class ProgressBloc extends Bloc<ProgressEvent, ProgressState> {
@@ -74,12 +82,16 @@ class ProgressBloc extends Bloc<ProgressEvent, ProgressState> {
       super(const ProgressState()) {
     on<ProgressLoadRequested>(_onLoad);
     on<ProgressTakeDeleted>((ProgressTakeDeleted e, Emitter<ProgressState> emit) async {
-      await _takes.delete(e.id);
-      emit(state.copyWith(takes: state.takes.where((Take t) => t.id != e.id).toList()));
+      final List<Take> before = state.takes;
+      emit(state.copyWith(takes: before.where((Take t) => t.id != e.id).toList()));
+      if ((await _takes.delete(e.id)).isLeft()) emit(state.copyWith(takes: before, message: 'The take could not be deleted. Try again.'));
     });
     on<ProgressRoleplayDeleted>((ProgressRoleplayDeleted e, Emitter<ProgressState> emit) async {
-      await _records.deleteRoleplay(e.id);
-      emit(state.copyWith(roleplays: state.roleplays.where((RoleplaySession r) => r.id != e.id).toList()));
+      final List<RoleplaySession> before = state.roleplays;
+      emit(state.copyWith(roleplays: before.where((RoleplaySession r) => r.id != e.id).toList()));
+      if ((await _records.deleteRoleplay(e.id)).isLeft()) {
+        emit(state.copyWith(roleplays: before, message: 'The roleplay could not be deleted. Try again.'));
+      }
     });
   }
 

@@ -12,6 +12,7 @@ import 'package:speakup/core/widgets/loading_widget.dart';
 import 'package:speakup/core/widgets/page_body.dart';
 import 'package:speakup/core/widgets/ruled_row.dart';
 import 'package:speakup/core/widgets/section_title.dart';
+import 'package:speakup/core/widgets/today.dart';
 import 'package:speakup/core/widgets/whole_words.dart';
 
 import '../../domain/entities/coach_preferences.dart';
@@ -35,86 +36,84 @@ class CoachHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CoachPromptListener(
-      child: Scaffold(
-        body: SafeArea(
-          child: BlocBuilder<CoachBloc, CoachState>(
-            builder: (BuildContext context, CoachState state) {
-              if (state.status == CoachStatus.loading) return const LoadingWidget(message: 'Getting the coach ready…');
-              if (!state.available) {
-                return const EmptyStateWidget(
-                  title: 'The coach needs the app',
-                  subtitle: 'Recording and feedback run on your phone. Install SpeakUp on Android or iPhone to use the coach.',
-                );
-              }
-              final CoachProfile? profile = state.profile;
-              return PageBody(
-                centered: false,
-                children: <Widget>[
-                  PageTitle(
-                    'Coach',
-                    action: TextButton(onPressed: () => context.push(AppRoutes.coachSettings), child: const Text('Coach settings')),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  if (profile == null) const _SetUp() else _PreparingFor(profile: profile),
-                  if (!state.hasSpeechModel) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxl),
-                    const SectionTitle(
-                      title: 'One download to start',
-                      subtitle: 'The speech model turns your takes into text on the phone. Without it, the coach can only measure your pauses.',
-                    ),
-                    const ModelTile(spec: ModelCatalog.whisperTiny),
-                  ],
-                  if (profile != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxl),
-                    RuledRow(
-                      title: 'Rehearse a scenario',
-                      subtitle: 'Say your answer out loud, then see your pace, fillers and pauses',
-                      action: 'Choose',
-                      onTap: () => context.push(AppRoutes.coachScenarios),
-                    ),
-                    RuledRow(
-                      title: 'Roleplay',
-                      subtitle: state.isPro
-                          ? 'Talk it through with an interviewer, manager or client'
-                          : 'Hold to talk with a partner who asks follow-ups',
-                      action: 'Choose',
-                      onTap: () => context.push(AppRoutes.coachScenarios, extra: true),
-                    ),
-                  ],
-                  RuledRow(
-                    title: 'Your takes',
-                    subtitle: 'Pace and fillers over time',
-                    action: 'See all',
-                    onTap: () => context.go(AppRoutes.coachTakes),
-                  ),
-                  if (state.cloudConfigured && !state.preferences.hasCloudConsent) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxl),
-                    SectionTitle(
-                      title: 'Sharper feedback',
-                      subtitle:
-                          'You get ${state.allowances.freeFeedbackPerMonth} cloud feedbacks a month for free, written by Gemini. '
-                          'The text of the take is sent; the recording is not.',
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton(onPressed: () => _turnOnCloud(context, state.preferences), child: const Text('Turn on cloud feedback')),
-                    ),
-                  ],
-                  if (!state.isPro) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxl),
-                    RuledRow(
-                      title: 'SpeakUp Pro',
-                      subtitle: 'Cloud feedback on every take, real-time roleplay and every scenario pack',
-                      action: 'Look',
-                      last: true,
-                      onTap: () => context.push(AppRoutes.coachPro),
-                    ),
-                  ],
-                ],
+    return Scaffold(
+      body: SafeArea(
+        child: BlocBuilder<CoachBloc, CoachState>(
+          builder: (BuildContext context, CoachState state) {
+            if (state.status == CoachStatus.loading) return const LoadingWidget(message: 'Getting the coach ready…');
+            if (!state.available) {
+              return const EmptyStateWidget(
+                title: 'The coach needs the app',
+                subtitle: 'Recording and feedback run on your phone. Install SpeakUp on Android or iPhone to use the coach.',
               );
-            },
-          ),
+            }
+            final CoachProfile? profile = state.profile;
+            return PageBody(
+              centered: false,
+              children: <Widget>[
+                PageTitle(
+                  'Coach',
+                  action: TextButton(onPressed: () => context.push(AppRoutes.coachSettings), child: const Text('Coach settings')),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (profile == null) const _SetUp() else _PreparingFor(profile: profile),
+                if (!state.hasSpeechModel) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxl),
+                  const SectionTitle(
+                    title: 'One download to start',
+                    subtitle: 'The speech model turns your takes into text on the phone. Without it, the coach can only measure your pauses.',
+                  ),
+                  const ModelTile(spec: ModelCatalog.whisperTiny),
+                ],
+                if (profile != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxl),
+                  RuledRow(
+                    title: 'Rehearse a scenario',
+                    subtitle: 'Say your answer out loud, then see your pace, fillers and pauses',
+                    action: 'Choose',
+                    onTap: () => context.push(AppRoutes.coachScenarios),
+                  ),
+                  RuledRow(
+                    title: 'Roleplay',
+                    subtitle: state.isPro
+                        ? 'Talk it through with an interviewer, manager or client'
+                        : 'Hold to talk with a partner who asks follow-ups',
+                    action: 'Choose',
+                    onTap: () => context.push(AppRoutes.coachScenarios, extra: true),
+                  ),
+                ],
+                RuledRow(
+                  title: 'Your takes',
+                  subtitle: 'Pace and fillers over time',
+                  action: 'See all',
+                  onTap: () => context.go(AppRoutes.coachTakes),
+                ),
+                if (state.cloudConfigured && !state.preferences.hasCloudConsent) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxl),
+                  SectionTitle(
+                    title: 'Sharper feedback',
+                    subtitle:
+                        'You get ${state.allowances.freeFeedbackPerMonth} cloud feedbacks a month for free, written by Gemini. '
+                        'The text of the take is sent; the recording is not.',
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton(onPressed: () => _turnOnCloud(context, state.preferences), child: const Text('Turn on cloud feedback')),
+                  ),
+                ],
+                if (!state.isPro) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxl),
+                  RuledRow(
+                    title: 'SpeakUp Pro',
+                    subtitle: 'Cloud feedback on every take, real-time roleplay and every scenario pack',
+                    action: 'Look',
+                    last: true,
+                    onTap: () => context.push(AppRoutes.coachPro),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -165,7 +164,7 @@ class _PreparingFor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         WholeWords(
-          hasEvent ? '${profile.upcomingEvent}${_when(profile.daysToEvent(DateTime.now()))}' : profile.track.label,
+          hasEvent ? '${profile.upcomingEvent}${_when(profile.daysToEvent(Today.of(context)))}' : profile.track.label,
           style: text.headlineLarge,
         ),
         const SizedBox(height: AppSpacing.xs),
