@@ -36,6 +36,7 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
     on<TakeStartRequested>(_onStart);
     on<TakeStopRequested>(_onStop);
     on<TakeDiscardRequested>(_onDiscard);
+    on<TakeHidden>(_onHidden);
     on<TakeTicked>(_onTick);
     on<TakeLevelChanged>((TakeLevelChanged e, Emitter<TakeState> emit) => emit(state.copyWith(level: e.dbfs)));
   }
@@ -76,6 +77,8 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
 
   Future<void> _onStart(TakeStartRequested event, Emitter<TakeState> emit) => _once(() async {
     if (state.phase == TakePhase.recording || state.phase == TakePhase.analysing) return;
+    // The same refusal twice in a row has to be said twice.
+    emit(state.copyWith(message: ''));
     try {
       if (!await _recorder.hasPermission()) {
         emit(state.copyWith(phase: TakePhase.ready, message: 'SpeakUp needs the microphone to record. Allow it in Settings.'));
@@ -110,6 +113,16 @@ class TakeBloc extends Bloc<TakeEvent, TakeState> {
     final double s = _clock.elapsedMilliseconds / 1000;
     emit(state.copyWith(seconds: s));
     if (s >= maxSeconds) add(const TakeStopRequested());
+  }
+
+  Future<void> _onHidden(TakeHidden event, Emitter<TakeState> emit) async {
+    if (state.phase != TakePhase.recording) return;
+    event.hidden ? _clock.stop() : _clock.start();
+    try {
+      await (event.hidden ? _recorder.pause() : _recorder.resume());
+    } catch (_) {
+      // The take goes on with whatever the microphone gives.
+    }
   }
 
   Future<void> _stopRecorder() async {

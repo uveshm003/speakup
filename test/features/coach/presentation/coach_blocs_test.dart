@@ -249,6 +249,22 @@ void main() {
       expect((await usage.month(DateTime.now())).getOrElse((_) => throw StateError('')).liveSeconds, 90);
       await b.close();
     });
+
+    test('a live call left without ending it is saved and counted once', () async {
+      ai.partner = FakePartner(live: true);
+      pro.set(const Entitlement(source: EntitlementSource.debug));
+      await start();
+      final RoleplayBloc b = roleplay()..add(const RoleplayStartRequested());
+      await settle();
+      ai.partner!.push(
+        const RoleplayState(status: RoleplayStatus.ready, seconds: 90, lines: <RoleplayLine>[RoleplayLine(RoleplaySpeaker.user, 'Hello')]),
+      );
+      await settle();
+      await b.close();
+      await settle();
+      expect((await usage.month(DateTime.now())).getOrElse((_) => throw StateError('')).liveSeconds, 90);
+      expect((await records.roleplays()).getOrElse((_) => throw StateError('')), hasLength(1));
+    });
   });
 
   group('PaywallBloc', () {

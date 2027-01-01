@@ -172,10 +172,14 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
   Future<void> _onPartnerChanged(RoleplayPartnerChanged event, Emitter<RoleplayBlocState> emit) async {
     emit(state.copyWith(partner: event.partner));
     if (event.partner.status == RoleplayStatus.ended && !state.saved) {
-      await _save(event.partner);
+      await _saveOnce(event.partner);
       emit(state.copyWith(saved: true));
     }
   }
+
+  /// Ending and leaving can happen together, and both save. A call saved twice would also use up its minutes twice.
+  Future<void> _saveOnce(RoleplayState s) => _saving ??= _save(s);
+  Future<void>? _saving;
 
   Future<void> _save(RoleplayState s) async {
     if (state.live && s.seconds > 0) {
@@ -202,10 +206,10 @@ class RoleplayBloc extends Bloc<RoleplayEvent, RoleplayBlocState> {
     _closing = true;
     final RoleplayPartner? p = _partner;
     if (p != null && p.state.status != RoleplayStatus.ended) {
-      final RoleplayState last = p.state;
       await p.end();
-      if (!state.saved) await _save(last);
     }
+    // Also when the end was still on its way here.
+    if (p != null) await _saveOnce(p.state);
     await _sub?.cancel();
     return super.close();
   }

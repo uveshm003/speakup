@@ -118,8 +118,7 @@ class CoachState extends Equatable {
     usage,
     monthTokens,
     models,
-    allowances.feedbackEnabled,
-    allowances.freeFeedbackPerMonth,
+    allowances,
     cloudConfigured,
     prompt,
   ];
