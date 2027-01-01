@@ -1,14 +1,24 @@
 import 'dart:convert';
 
+/// The kind of backup this version of the app writes, and the newest it can read.
+const int backupVersion = 1;
+
+/// A backup written by a later version of the app.
+class NewerBackup implements Exception {
+  const NewerBackup();
+}
+
 /// Reads a backup file and makes sure every part of it can be restored, so a damaged one is turned away whole instead of
 /// leaving half of itself behind, or a card that cannot be opened.
 ///
-/// Throws a [FormatException] when it is not a backup this version can read.
+/// Throws a [FormatException] when it is not a backup, and [NewerBackup] when this version is too old to read it.
 Map<String, dynamic> readBackup(String raw) {
   final Object? decoded = jsonDecode(raw);
   if (decoded is! Map<String, dynamic>) throw const FormatException('Not a backup');
   final Object? version = decoded['version'];
   if (version is! int || version < 1) throw const FormatException('Unknown version');
+  // It may hold things this version would drop without a word.
+  if (version > backupVersion) throw const NewerBackup();
 
   for (final Map<String, dynamic> category in _records(decoded, 'categories')) {
     _expect<String>(category, const <String>['categoryId', 'name', 'iconEmoji', 'createdAt']);

@@ -41,7 +41,13 @@ class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
   }
 
   Future<void> _onRestore(FavoriteRestored event, Emitter<FavoritesState> emit) async {
-    if (!_isFavorite(event.cardId)) await _toggle(event.cardId, emit);
+    // It may have been saved again on another page since, where flipping it would take it out.
+    final result = await _cardRepository.getByCardId(event.cardId);
+    if (result.fold((_) => false, (TopicCard c) => !c.isFavorite)) {
+      await _toggle(event.cardId, emit);
+    } else {
+      add(const FavoritesLoadRequested());
+    }
   }
 
   Future<void> _toggle(String cardId, Emitter<FavoritesState> emit) async {

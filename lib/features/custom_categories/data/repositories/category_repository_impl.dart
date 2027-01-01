@@ -64,9 +64,8 @@ class CategoryRepositoryImpl implements CategoryRepository {
       final Query<CustomCategoryEntity> q = _catBox.query(CustomCategoryEntity_.categoryId.equals(categoryId)).build();
       try {
         final CustomCategoryEntity? cat = q.findFirst();
-        if (cat == null) {
-          return Left<Failure, void>(CacheFailure('Category not found'));
-        }
+        // Gone already, as after deleting everything while this one waited out its undo.
+        if (cat == null) return const Right<Failure, void>(null);
         for (final TopicCardEntity card in cat.cards.toList()) {
           _cardBox.remove(card.id);
         }

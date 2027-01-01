@@ -50,6 +50,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   }
 
   Future<void> _save(UserSettings next, Emitter<SettingsState> emit) async {
+    // What was said before is over, or it would be said again in place of a new problem.
+    emit(state.copyWith(clearErrorMessage: true, clearDbActionMessage: true));
     final result = await _settingsRepository.saveSettings(next);
     await result.fold(
       (failure) async {
@@ -69,6 +71,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   }
 
   Future<void> _onClearHistory(SessionHistoryClearRequested event, Emitter<SettingsState> emit) async {
+    emit(state.copyWith(clearErrorMessage: true, clearDbActionMessage: true));
     final result = await _sessionRepository.clearAllSessions();
     await result.fold(
       (failure) async {
